@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         >
+
+    <!-- Permisos base -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Notificaciones (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Alarmas exactas -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Reinicio del móvil (para reprogramar alarmas) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+                     android:maxSdkVersion="28" />
+
+    <application
+            android:allowBackup="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Residencia"
+            android:supportsRtl="true"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:usesCleartextTraffic="true">
+
+        <activity
+                android:name=".MainActivity"
+                android:launchMode="singleTop"
+                android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@style/Theme.Residencia.Splash"
+                android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ═══ RECEIVERS DE MOSTRAR NOTIFICACIÓN ═══ -->
+        <receiver android:name=".NotificacionNotaReceiver" android:exported="false" />
+        <receiver android:name=".NotificacionRecordatorioReceiver" android:exported="false" />
+        <receiver android:name=".NotificacionTareaReceiver" android:exported="false" />
+
+        <!-- ═══ RECEIVERS DE ACCIONES (botones de la notificación) ═══ -->
+        <receiver android:name=".AccionNotaReceiver" android:exported="false" />
+        <receiver android:name=".AccionRecordatorioReceiver" android:exported="false" />
+        <receiver android:name=".AccionTareaReceiver" android:exported="false" />
+
+        <!-- ═══ RECEIVERS DE SISTEMA ═══ -->
+        <receiver android:name=".AlarmaNotificacionReceiver" android:exported="false" />
+
+        <!-- BootReceiver: solo BOOT_COMPLETED + MY_PACKAGE_REPLACED
+             (sin LOCKED_BOOT_COMPLETED porque los SharedPreferences son credential-protected) -->
+        <receiver
+                android:name=".BootReceiver"
+                android:exported="true"
+                android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+                android:name="androidx.core.content.FileProvider"
+                android:authorities="${applicationId}.fileprovider"
+                android:exported="false"
+                android:grantUriPermissions="true">
+            <meta-data
+                    android:name="android.support.FILE_PROVIDER_PATHS"
+                    android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>
