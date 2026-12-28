@@ -1,0 +1,178 @@
+<UserControl x:Class="ResidenciaMantenimiento.Views.SincronizacionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:conv="clr-namespace:ResidenciaMantenimiento.Converters"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d" 
+             d:DesignHeight="650" d:DesignWidth="950">
+    <UserControl.Resources>
+        <conv:BoolInverterConverter x:Key="InverseBoolConverter" />
+    </UserControl.Resources>
+
+    <Grid Margin="25">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="🌐 Sincronización con Dispositivos Móviles" 
+                       FontSize="26" FontWeight="Bold" Foreground="#2C3E50"/>
+            <TextBlock Text="Conecta tu móvil o tablet para gestionar los mantenimientos en tiempo real." 
+                       FontSize="15" Foreground="#7F8C8D" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="450"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Panel izquierdo: Instrucciones -->
+            <StackPanel Grid.Column="0" Margin="0,0,15,0">
+                <materialDesign:Card Padding="20" UniformCornerRadius="15">
+                    <StackPanel>
+                        <TextBlock Text="Pasos para conectar:" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8">
+                            <Border Background="#3498DB" Width="26" Height="26" CornerRadius="13">
+                                <TextBlock Text="1" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="12"/>
+                            </Border>
+                            <TextBlock Text="Asegúrate de que el PC y el móvil estén en la misma red WiFi." 
+                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8">
+                            <Border Background="#3498DB" Width="26" Height="26" CornerRadius="13">
+                                <TextBlock Text="2" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="12"/>
+                            </Border>
+                            <TextBlock Text="Pulsa el botón 'INICIAR SERVIDOR' en esta pantalla." 
+                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8">
+                            <Border Background="#3498DB" Width="26" Height="26" CornerRadius="13">
+                                <TextBlock Text="3" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="12"/>
+                            </Border>
+                            <TextBlock Text="En la app móvil, introduce la IP que aparece a la derecha." 
+                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <Separator Margin="0,15" Background="#ECF0F1"/>
+
+                        <TextBlock Text="⚠️ Nota: Si no encuentra el PC, recuerda abrir el puerto 9888 en el Firewall de Windows y ejecutar la aplicación como Administrador." 
+                                   FontStyle="Italic" Foreground="#E67E22" TextWrapping="Wrap" FontSize="12"/>
+                    </StackPanel>
+                </materialDesign:Card>
+            </StackPanel>
+
+            <!-- Panel derecho: Controles de conexión (sin QR) -->
+            <materialDesign:Card Grid.Column="1" Padding="20" UniformCornerRadius="15" Background="White">
+                <materialDesign:Card.Effect>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.08"/>
+                </materialDesign:Card.Effect>
+
+                <StackPanel>
+                    <!-- Cabecera del panel -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
+                        <materialDesign:PackIcon Kind="Sync" Width="24" Height="24" Foreground="#3498DB" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="PANEL DE CONTROL DE CONEXIÓN" FontSize="16" FontWeight="Bold" Foreground="#2C3E50" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Estado del servidor -->
+                    <Border Background="#F8FAFC" CornerRadius="8" Padding="10,6" Margin="0,0,0,12" BorderThickness="1" BorderBrush="#E2E8F0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#E74C3C"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsServerRunning}" Value="True">
+                                                <Setter Property="Fill" Value="#2ECC71"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding EstadoServidor}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#E74C3C"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsServerRunning}" Value="True">
+                                                <Setter Property="Foreground" Value="#27AE60"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- IP del PC -->
+                    <Border Background="#EFF6FF" CornerRadius="10" Padding="12" Margin="0,0,0,10" BorderThickness="1.5" BorderBrush="#3B82F6">
+                        <StackPanel>
+                            <TextBlock Text="IP DE ESTE PC" FontSize="10" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,2"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding IpLocal}" FontSize="22" FontWeight="Bold" Foreground="#1D4ED8" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Style="{StaticResource MaterialDesignIconButton}" Command="{Binding CopiarIPCommand}" ToolTip="Copiar IP" Width="30" Height="30">
+                                    <materialDesign:PackIcon Kind="ContentCopy" Foreground="#3B82F6" Width="16" Height="16"/>
+                                </Button>
+                            </Grid>
+                            <TextBlock Text="{Binding Puerto, StringFormat='Puerto por defecto: {0}'}" FontSize="11" Foreground="#64748B" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- URL completa -->
+                    <Border Background="#1E3A5F" CornerRadius="10" Padding="12" Margin="0,0,0,15">
+                        <StackPanel>
+                            <TextBlock Text="DIRECCIÓN HTTP COMPLETA" FontSize="9" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding UrlCompleta}" FontSize="11" FontWeight="Bold" Foreground="#00E5FF"
+                                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <Button Grid.Column="1" Style="{StaticResource MaterialDesignIconButton}" Command="{Binding CopiarURLCommand}" ToolTip="Copiar URL" Width="26" Height="26" Margin="4,0,0,0">
+                                    <materialDesign:PackIcon Kind="ContentCopy" Foreground="#00E5FF" Width="14" Height="14"/>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Botones de control -->
+                    <Button Style="{StaticResource MaterialDesignRaisedButton}" 
+                            Command="{Binding StartServerCommand}" 
+                            IsEnabled="{Binding IsServerRunning, Converter={StaticResource InverseBoolConverter}}"
+                            Background="#27AE60" BorderBrush="#27AE60"
+                            Height="40" Margin="0,0,0,8"
+                            materialDesign:ButtonAssist.CornerRadius="8">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Play" Width="18" Height="18" Margin="0,0,6,0"/>
+                            <TextBlock Text="INICIAR SERVIDOR" FontWeight="Bold" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}" 
+                            Command="{Binding StopServerCommand}" 
+                            IsEnabled="{Binding IsServerRunning}"
+                            Foreground="#E74C3C" BorderBrush="#E74C3C"
+                            Height="40"
+                            materialDesign:ButtonAssist.CornerRadius="8">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Stop" Width="18" Height="18" Margin="0,0,6,0"/>
+                            <TextBlock Text="DETENER SERVIDOR" FontWeight="Bold" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </materialDesign:Card>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,652 @@
+﻿<UserControl x:Class="ResidenciaMantenimiento.Views.ConfiguracionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:ResidenciaMantenimiento.Converters"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             Background="#F3F4F6">
+
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ══════════════════ CABECERA ══════════════════ -->
+        <Border Grid.Row="0" Background="#1E293B" Padding="25,15">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="⚙️" FontSize="24" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                <TextBlock Text="AJUSTES Y PERFIL" FontSize="20" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══════════════════ PESTAÑAS ══════════════════ -->
+        <TabControl Grid.Row="1"
+                    SelectedIndex="{Binding PestanaInicial, Mode=OneTime}"
+                    Margin="20,15,20,20"
+                    Background="Transparent"
+                    BorderThickness="0">
+
+            <!-- ════════════ PESTAÑA 1: MI CUENTA ════════════ -->
+            <TabItem Header="🔑 MI CUENTA">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                    <Border Background="White" CornerRadius="15" Padding="30" Margin="10"
+                            MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Top">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="20" Opacity="0.08" ShadowDepth="3"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <TextBlock Text="🔑 CAMBIAR MI CONTRASEÑA"
+                                       FontSize="18" FontWeight="Bold" Foreground="#334155"
+                                       Margin="0,0,0,20"/>
+
+                            <TextBlock Text="Modifica la contraseña de tu propia cuenta. Necesitas introducir la actual para confirmarlo."
+                                       FontSize="12" Foreground="#64748B" TextWrapping="Wrap"
+                                       Margin="0,0,0,20"/>
+
+                            <PasswordBox x:Name="TxtActual"
+                                         materialDesign:HintAssist.Hint="Contraseña Actual"
+                                         Style="{StaticResource MaterialDesignFloatingHintPasswordBox}"
+                                         Margin="0,5" PasswordChanged="PasswordActual_Changed"/>
+
+                            <PasswordBox x:Name="TxtNueva"
+                                         materialDesign:HintAssist.Hint="Nueva Contraseña"
+                                         Style="{StaticResource MaterialDesignFloatingHintPasswordBox}"
+                                         Margin="0,5" PasswordChanged="PasswordNueva_Changed"/>
+
+                            <PasswordBox x:Name="TxtConfirmar"
+                                         materialDesign:HintAssist.Hint="Confirmar Nueva Contraseña"
+                                         Style="{StaticResource MaterialDesignFloatingHintPasswordBox}"
+                                         Margin="0,5" PasswordChanged="PasswordConfirmar_Changed"/>
+
+                            <TextBlock Text="{Binding MensajeError}" Foreground="#EF4444"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Margin="0,15,0,10" HorizontalAlignment="Center"
+                                       TextWrapping="Wrap" TextAlignment="Center"/>
+
+                            <Button Content="GUARDAR CAMBIOS"
+                                    Command="{Binding ActualizarMiPasswordCommand}"
+                                    Height="45" Background="#3B82F6"
+                                    Foreground="White" BorderThickness="0" Cursor="Hand"
+                                    Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ════════════ PESTAÑA 2: USUARIOS (solo admin) ════════════ -->
+            <TabItem Header="👥 USUARIOS"
+                     Visibility="{Binding EsAdmin, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                    <Border Background="White" CornerRadius="15" Padding="25" Margin="10"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Top">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="20" Opacity="0.08" ShadowDepth="3"/>
+                        </Border.Effect>
+                        <StackPanel>
+
+                            <TextBlock Text="{Binding TituloFormulario}"
+                                       FontSize="18" FontWeight="Bold" Foreground="#334155"
+                                       Margin="0,0,0,20"/>
+
+                            <!-- ─── FORMULARIO ─── -->
+                            <Grid Margin="0,0,0,15">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Nombre (oculto en Reset) -->
+                                <TextBox Grid.Column="0" Text="{Binding NuevoNombre}"
+                                         materialDesign:HintAssist.Hint="Usuario"
+                                         Margin="0,0,5,0">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource MaterialDesignFloatingHintTextBox}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoReset}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+
+                                <!-- Nombre como texto (solo Reset) -->
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,5,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoReset}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                    <Run Text="👤 "/>
+                                    <Run Text="{Binding NuevoNombre, Mode=OneWay}"/>
+                                </TextBlock>
+
+                                <!-- Contraseña (oculta en Edición) -->
+                                <PasswordBox x:Name="TxtPasswordRegistro" Grid.Column="1"
+                                             materialDesign:HintAssist.Hint="Contraseña"
+                                             Margin="0,0,5,0"
+                                             PasswordChanged="PasswordRegistro_Changed">
+                                    <PasswordBox.Style>
+                                        <Style TargetType="PasswordBox" BasedOn="{StaticResource MaterialDesignFloatingHintPasswordBox}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoEdicion}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </PasswordBox.Style>
+                                </PasswordBox>
+
+                                <!-- Rol (oculto en Reset) -->
+                                <ComboBox Grid.Column="2" SelectedValue="{Binding NuevoRol}"
+                                          SelectedValuePath="Content" Margin="0,0,5,0">
+                                    <ComboBox.Style>
+                                        <Style TargetType="ComboBox">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoReset}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ComboBox.Style>
+                                    <ComboBoxItem Content="Tecnico"/>
+                                    <ComboBoxItem Content="Administrador"/>
+                                </ComboBox>
+
+                                <!-- Confirmar (solo Reset) -->
+                                <PasswordBox x:Name="TxtConfirmarPasswordRegistro" Grid.Column="2"
+                                             materialDesign:HintAssist.Hint="Confirmar"
+                                             Margin="0,0,5,0"
+                                             PasswordChanged="PasswordConfirmarRegistro_Changed">
+                                    <PasswordBox.Style>
+                                        <Style TargetType="PasswordBox" BasedOn="{StaticResource MaterialDesignFloatingHintPasswordBox}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoReset}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </PasswordBox.Style>
+                                </PasswordBox>
+
+                                <!-- Guardar -->
+                                <Button Grid.Column="3" Content="💾"
+                                        Command="{Binding GuardarFormularioCommand}"
+                                        Background="#10B981" Width="45" Height="45"
+                                        BorderThickness="0" Foreground="White"
+                                        ToolTip="Guardar" Margin="0,0,5,0"/>
+
+                                <!-- Cancelar (solo Edición/Reset) -->
+                                <Button Grid.Column="4" Content="✕"
+                                        Command="{Binding CancelarFormularioCommand}"
+                                        Background="#EF4444" Width="45" Height="45"
+                                        BorderThickness="0" Foreground="White"
+                                        ToolTip="Cancelar">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsModoEdicion}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding EsModoReset}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="{Binding MensajeFormulario}" Foreground="#EF4444"
+                                       FontSize="12" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                            <!-- ─── TABLA USUARIOS ─── -->
+                            <DataGrid ItemsSource="{Binding ListaUsuarios}"
+                                      AutoGenerateColumns="False" IsReadOnly="True"
+                                      MaxHeight="400" Background="Transparent"
+                                      HeadersVisibility="Column"
+                                      RowHeight="50" CanUserAddRows="False"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="#E5E7EB">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Nombre" Binding="{Binding Username}" Width="*"/>
+                                    <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="*"/>
+
+                                    <!-- Estado -->
+                                    <DataGridTemplateColumn Header="Estado" Width="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="10" Padding="8,3"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#FEE2E2"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Activo}" Value="True">
+                                                                    <Setter Property="Background" Value="#D1FAE5"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontWeight="SemiBold" FontSize="11">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="INACTIVO"/>
+                                                                <Setter Property="Foreground" Value="#B91C1C"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Activo}" Value="True">
+                                                                        <Setter Property="Text" Value="ACTIVO"/>
+                                                                        <Setter Property="Foreground" Value="#065F46"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Acciones -->
+                                    <DataGridTemplateColumn Header="Acciones" Width="200">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center">
+
+                                                    <Button ToolTip="Editar usuario"
+                                                            Command="{Binding DataContext.EditarUsuarioCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" Width="36" Height="36"
+                                                            Margin="3,0" BorderThickness="0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button">
+                                                                <Setter Property="Background" Value="#EFF6FF"/>
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#DBEAFE"/>
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <materialDesign:PackIcon Kind="Pencil" Width="18" Height="18" Foreground="#2563EB"/>
+                                                    </Button>
+
+                                                    <Button ToolTip="Resetear contraseña"
+                                                            Command="{Binding DataContext.ResetearPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" Width="36" Height="36"
+                                                            Margin="3,0" BorderThickness="0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button">
+                                                                <Setter Property="Background" Value="#FEF3C7"/>
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#FDE68A"/>
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <materialDesign:PackIcon Kind="KeyVariant" Width="18" Height="18" Foreground="#D97706"/>
+                                                    </Button>
+
+                                                    <Button ToolTip="Activar / Desactivar"
+                                                            Command="{Binding DataContext.ToggleActivoUsuarioCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" Width="36" Height="36"
+                                                            Margin="3,0" BorderThickness="0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button">
+                                                                <Setter Property="Background" Value="#F3E8FF"/>
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#E9D5FF"/>
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <materialDesign:PackIcon Kind="Power" Width="18" Height="18" Foreground="#7C3AED"/>
+                                                    </Button>
+
+                                                    <Button ToolTip="Eliminar"
+                                                            Command="{Binding DataContext.EliminarUsuarioCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" Width="36" Height="36"
+                                                            Margin="3,0" BorderThickness="0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button">
+                                                                <Setter Property="Background" Value="#FEE2E2"/>
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#FECACA"/>
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <materialDesign:PackIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="#DC2626"/>
+                                                    </Button>
+
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ════════════ PESTAÑA 3: SISTEMA (solo admin) ════════════ -->
+            <TabItem Header="🛠️ SISTEMA"
+         Visibility="{Binding EsAdmin, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="15"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- ══════════ COLUMNA IZQUIERDA: AJUSTES + AVISOS ══════════ -->
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                        <Border Background="White" CornerRadius="15" Padding="25" Margin="5"
+                    VerticalAlignment="Top">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" Opacity="0.08" ShadowDepth="3"/>
+                            </Border.Effect>
+                            <StackPanel>
+
+                                <TextBlock Text="🛠️ AJUSTES DEL SISTEMA"
+                               FontSize="18" FontWeight="Bold" Foreground="#334155"
+                               Margin="0,0,0,20"/>
+
+                                <TextBlock Text="Días de purga (registros borrados que se conservan antes de eliminarse definitivamente)"
+                               FontSize="12" Foreground="#64748B" TextWrapping="Wrap"
+                               Margin="0,0,0,5"/>
+                                <TextBox Text="{Binding DiasPurga}"
+                             materialDesign:HintAssist.Hint="Días (7 - 365)"
+                             Margin="0,0,0,15"/>
+
+                                <TextBlock Text="Carpeta de backups automáticos"
+                               FontSize="12" Foreground="#64748B" TextWrapping="Wrap"
+                               Margin="0,0,0,5"/>
+                                <Grid Margin="0,0,0,15">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" Text="{Binding RutaBackup}"
+                                 materialDesign:HintAssist.Hint="Ruta de carpeta"
+                                 Margin="0,0,5,0"/>
+                                    <Button Grid.Column="1" Content="📁"
+                                Command="{Binding SeleccionarRutaBackupCommand}"
+                                Width="45" Height="45"
+                                Background="#3B82F6" Foreground="White"
+                                BorderThickness="0" Cursor="Hand"/>
+                                </Grid>
+
+                                <TextBlock Text="{Binding MensajeAjustes}" Foreground="#10B981"
+                               FontSize="12" FontWeight="SemiBold"
+                               Margin="0,5,0,10" HorizontalAlignment="Center"
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+
+                                <Button Content="💾 GUARDAR AJUSTES"
+                            Command="{Binding GuardarAjustesSistemaCommand}"
+                            Height="45" Background="#3B82F6"
+                            Foreground="White" BorderThickness="0" Cursor="Hand"
+                            Margin="0,5,0,20"/>
+
+                                <!-- ── AVISOS ── -->
+                                <Separator Margin="0,5,0,20"/>
+
+                                <TextBlock Text="🔔 AVISOS DE NOTAS Y RECORDATORIOS"
+                               FontSize="14" FontWeight="Bold" Foreground="#0F172A"
+                               Margin="0,0,0,8"/>
+
+                                <TextBlock Text="Controla cómo se comportan las notificaciones. No requiere reiniciar la app."
+                               FontSize="12" Foreground="#64748B" TextWrapping="Wrap"
+                               Margin="0,0,0,15"/>
+
+                                <Border Background="#F8FAFC" CornerRadius="10" Padding="15,12"
+                            BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ToggleButton Grid.Column="0"
+                                          IsChecked="{Binding AvisosModoPruebas}"
+                                          Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,15,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="🧪 Modo pruebas"
+                                           FontSize="13" FontWeight="Bold"
+                                           Foreground="#1E293B"/>
+                                            <TextBlock FontSize="11" Foreground="#64748B"
+                                           TextWrapping="Wrap" Margin="0,3,0,0">
+                                    <Run Text="Pausas cortas: ⏸️ 30m → 1 min · ⏸️ 2h → 2 min · 🔕 Mañana → 5 min"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="⏱️ Intervalo de comprobación"
+                                       FontSize="13" FontWeight="Bold"
+                                       Foreground="#1E293B"/>
+                                        <TextBlock Text="Cada cuánto revisa si hay avisos pendientes"
+                                       FontSize="11" Foreground="#64748B"
+                                       Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" Width="180"
+                                  SelectedValue="{Binding AvisosIntervalo}"
+                                  SelectedValuePath="Tag"
+                                  VerticalAlignment="Center">
+                                        <ComboBoxItem Content="15 segundos" Tag="15"/>
+                                        <ComboBoxItem Content="30 segundos" Tag="30"/>
+                                        <ComboBoxItem Content="1 minuto"    Tag="60"/>
+                                        <ComboBoxItem Content="5 minutos"   Tag="300"/>
+                                        <ComboBoxItem Content="15 minutos"  Tag="900"/>
+                                        <ComboBoxItem Content="30 minutos"  Tag="1800"/>
+                                    </ComboBox>
+                                </Grid>
+
+                                <TextBlock Text="{Binding MensajeAvisos}"
+                               FontSize="12" FontWeight="SemiBold"
+                               Foreground="#10B981"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               Margin="0,5,0,5"/>
+
+                                <Button Content="💾 GUARDAR AJUSTES DE AVISOS"
+                            Command="{Binding GuardarAvisosCommand}"
+                            Height="40" Background="#6366F1"
+                            Foreground="White" BorderThickness="0" Cursor="Hand"
+                            Margin="0,5,0,10"/>
+
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+
+                    <!-- Separador vertical -->
+                    <Border Grid.Column="1" Width="1" Background="#E2E8F0"
+                HorizontalAlignment="Center" Margin="0,20"/>
+
+                    <!-- ══════════ COLUMNA DERECHA: BACKUP + PURGA + ZONA PELIGROSA ══════════ -->
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <Border Background="White" CornerRadius="15" Padding="25" Margin="5"
+                    VerticalAlignment="Top">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" Opacity="0.08" ShadowDepth="3"/>
+                            </Border.Effect>
+                            <StackPanel>
+
+                                <!-- ── COPIA DE SEGURIDAD ── -->
+                                <TextBlock Text="💾 COPIA DE SEGURIDAD"
+                               FontSize="18" FontWeight="Bold" Foreground="#334155"
+                               Margin="0,0,0,10"/>
+
+                                <TextBlock Text="Guarda una copia de todas las bases de datos. Se conservan automáticamente los últimos 20 backups."
+                               FontSize="12" Foreground="#64748B" TextWrapping="Wrap"
+                               Margin="0,0,0,15"/>
+
+                                <Grid Margin="0,0,0,20">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="💾 HACER BACKUP AHORA"
+                                Command="{Binding HacerBackupAhoraCommand}"
+                                Height="45" Background="#10B981"
+                                Foreground="White" BorderThickness="0" Cursor="Hand"
+                                Margin="0,0,5,0"/>
+                                    <Button Grid.Column="1" Content="📂 ABRIR CARPETA"
+                                Command="{Binding AbrirCarpetaBackupsCommand}"
+                                Height="45" Background="#475569" Padding="20,0"
+                                Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                </Grid>
+
+                                <Separator Margin="0,10,0,20"/>
+
+                                <!-- ── PURGAR REGISTROS ANTIGUOS (naranja) ── -->
+                                <TextBlock Text="🧹 PURGAR REGISTROS ANTIGUOS"
+                               FontSize="16" FontWeight="Bold" Foreground="#334155"
+                               Margin="0,0,0,10"/>
+
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#64748B"
+                               Margin="0,0,0,12">
+                        <Run Text="Elimina los registros marcados como borrados hace más de"/>
+                        <Run Text="{Binding DiasPurga, Mode=OneWay}" FontWeight="Bold"/>
+                        <Run Text="días. No afecta a notas activas, usuarios ni configuración."/>
+                                </TextBlock>
+
+                                <Button Content="🧹 PURGAR REGISTROS ANTIGUOS"
+                            Command="{Binding PurgarRegistrosAntiguosCommand}"
+                            Height="42" Background="#F59E0B"
+                            Foreground="White" BorderThickness="0" Cursor="Hand"
+                            FontWeight="SemiBold"
+                            Margin="0,0,0,15"/>
+
+                                <Separator Margin="0,10,0,20"/>
+
+                                <Border Background="#FEF2F2" CornerRadius="10"
+        Padding="18" BorderBrush="#FCA5A5"
+        BorderThickness="2">
+                                    <StackPanel>
+                                        <TextBlock Text="⚠️ ZONA PELIGROSA"
+                   FontSize="16" FontWeight="Bold"
+                   Foreground="#991B1B"
+                   Margin="0,0,0,10"/>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12"
+                   Foreground="#7F1D1D" Margin="0,0,0,15">
+            <Run Text="Estas acciones BORRAN DATOS de forma permanente:" FontWeight="Bold"/>
+            <LineBreak/>
+            <Run Text="  • Limpieza selectiva: elige qué tablas borrar."/>
+            <LineBreak/>
+            <Run Text="  • Limpieza total: borra TODOS los datos de la aplicación."/>
+            <LineBreak/>
+            <LineBreak/>
+            <Run Text="Siempre se pide confirmación escrita y se hace backup automático antes de borrar." FontStyle="Italic"/>
+                                        </TextBlock>
+
+                                        <!-- BOTÓN 1: Limpieza selectiva -->
+                                        <Button Content="🧹 LIMPIAR TABLAS SELECCIONADAS..."
+                Command="{Binding AbrirLimpiarTablasCommand}"
+                Height="42"
+                Background="#F59E0B"
+                Foreground="White"
+                BorderThickness="0"
+                FontWeight="SemiBold"
+                Cursor="Hand"
+                Margin="0,0,0,10"/>
+
+                                        <!-- BOTÓN 2: Limpieza total -->
+                                        <Button Content="🗑️ LIMPIAR TODA LA BASE DE DATOS"
+                Command="{Binding LimpiarBaseDatosCommand}"
+                Height="45"
+                Background="#DC2626"
+                Foreground="White"
+                BorderThickness="0"
+                FontWeight="Bold"
+                FontSize="13"
+                Cursor="Hand"
+                Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="{Binding MensajeLimpieza}"
+                   FontSize="12" FontWeight="SemiBold"
+                   Foreground="#DC2626"
+                   HorizontalAlignment="Center"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+        </TabControl>
+    </Grid>
+</UserControl>

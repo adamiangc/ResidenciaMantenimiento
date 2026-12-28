@@ -1,0 +1,329 @@
+<UserControl x:Class="ResidenciaMantenimiento.Views.InventarioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:converters="clr-namespace:ResidenciaMantenimiento.Converters"
+             Background="#F4F7F6">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converters:StringNotEmptyToVisibilityConverter x:Key="StringNotEmptyToVisibilityConverter" />
+    </UserControl.Resources>
+    <Grid Margin="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <materialDesign:Card Grid.Column="0" Margin="0,0,15,0" UniformCornerRadius="15" Padding="15">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Cabecera: título + botón imprimir -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="Control de Stock"
+                               FontSize="22" FontWeight="Bold"
+                               Foreground="#1F2937"
+                               VerticalAlignment="Center"/>
+
+                    <Button Grid.Column="1"
+                            Content="🖨️ Imprimir / PDF"
+                            Click="BtnImprimirPdf_Click"
+                            Background="#6B7280" Foreground="White"
+                            Padding="14,8" BorderThickness="0"
+                            FontWeight="Bold" FontSize="13" Cursor="Hand"
+                            VerticalAlignment="Center"/>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox Grid.Column="0"
+                             materialDesign:HintAssist.Hint="Buscar por nombre o código..."
+                             TextChanged="BuscarInventario_TextChanged"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+
+                    <!-- 🆕 Ver borrados -->
+                    <CheckBox Grid.Column="1"
+                              Content="Ver borrados"
+                              IsChecked="{Binding MostrarBorrados}"
+                              VerticalAlignment="Center"
+                              Margin="15,0,0,0"
+                              FontWeight="SemiBold"
+                              Foreground="#64748B"/>
+                </Grid>
+
+                <DataGrid Grid.Row="2" ItemsSource="{Binding ListaRepuestos}"
+                          SelectedItem="{Binding RepuestoSeleccionado}"
+                          IsSynchronizedWithCurrentItem="False"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          Background="Transparent"
+                          Loaded="DataGrid_Loaded"
+                           SelectionChanged="DataGrid_SelectionChanged">
+
+                    <!-- 🆕 Estilo de fila: tombstones atenuados -->
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Background" Value="White"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                    <Setter Property="Background" Value="#F8FAFC"/>
+                                    <Setter Property="Opacity" Value="0.6"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+
+                    <DataGrid.Resources>
+                        <!-- Estilo común: padding uniforme + centrado -->
+                        <Style x:Key="CeldaPadding" TargetType="TextBlock">
+                            <Setter Property="Padding" Value="8,0"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                        </Style>
+                        <Style x:Key="CeldaCentrada" TargetType="TextBlock" BasedOn="{StaticResource CeldaPadding}">
+                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                            <Setter Property="TextAlignment" Value="Center"/>
+                        </Style>
+                    </DataGrid.Resources>
+
+                    <DataGrid.Columns>
+                        <!-- Código -->
+                        <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="90">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CeldaPadding}">
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <!-- Nombre -->
+                        <DataGridTextColumn Header="Nombre del Artículo" Binding="{Binding Nombre}" Width="*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CeldaPadding}"/>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <!-- Stock Mínimo -->
+                        <DataGridTextColumn Header="Stock Mínimo" Binding="{Binding Minimo}" Width="110">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CeldaCentrada}"/>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <!-- Stock Actual -->
+                        <DataGridTemplateColumn Header="Stock Actual" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Stock}"
+                                                   FontWeight="Bold"
+                                                   VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsBajoStock}" Value="True">
+                                                            <Setter Property="Foreground" Value="#E74C3C"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <materialDesign:PackIcon Kind="AlertCircle"
+                                                                 Visibility="{Binding IsBajoStock, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                 Foreground="#E74C3C"
+                                                                 Margin="6,0,0,0"
+                                                                 VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Botón Eliminar (solo visible en vivos) -->
+                        <DataGridTemplateColumn Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.EliminarRepuestoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Eliminar"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Foreground="#E74C3C">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <materialDesign:PackIcon Kind="Delete" />
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 🆕 Recuperar (solo visible en tombstones) -->
+                        <DataGridTemplateColumn Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.RecuperarRepuestoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Recuperar repuesto borrado"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Foreground="#10B981">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <materialDesign:PackIcon Kind="Restore" />
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </materialDesign:Card>
+
+        <materialDesign:Card Grid.Column="1" UniformCornerRadius="15" Padding="20">
+            <StackPanel>
+                <TextBlock Text="Registrar Repuesto" FontSize="18" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                <!-- Combo Producto -->
+                <ComboBox ItemsSource="{Binding ProductosDisponibles}"
+                          IsEditable="False"
+                          materialDesign:HintAssist.Hint="Producto (Código — Descripción)"
+                          Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                          Margin="0,0,0,15"
+                          SelectedItem="{Binding ProductoSeleccionado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Codigo}" FontWeight="Bold"/>
+                                <TextBlock Text="  —  " Foreground="#94A3B8"/>
+                                <TextBlock Text="{Binding Descripcion}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- Línea informativa del repuesto seleccionado -->
+                <Border Visibility="{Binding InfoRepuestoSeleccionado, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"
+                        Background="#EFF6FF"
+                        BorderBrush="#BFDBFE"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10"
+                        Margin="0,0,0,15">
+                    <TextBlock Text="{Binding InfoRepuestoSeleccionado}"
+                               Foreground="#1E40AF"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- Aviso de duplicado (solo en alta) -->
+                <Border Visibility="{Binding EsProductoDuplicado, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        Background="#FEF3C7"
+                        BorderBrush="#FDE68A"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10"
+                        Margin="0,0,0,15">
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Foreground="#92400E" FontSize="13">
+                            ⚠️ Ya existe un repuesto con este código
+                        </TextBlock>
+                        <TextBlock Text="{Binding RepuestoExistenteInfo}"
+                                   Foreground="#78350F" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <TextBlock Text="Solo se sumará el stock. El mínimo actual no se modificará."
+                                   Foreground="#92400E" FontSize="11"
+                                   FontStyle="Italic" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Campo stock -->
+                <TextBox materialDesign:HintAssist.Hint="{Binding EtiquetaStock}"
+                         Text="{Binding NuevoStock}"
+                         PreviewTextInput="SoloNumeros_PreviewTextInput"
+                         Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                         Margin="0,0,0,15"/>
+
+                <!-- 🆕 Cantidad a restar — solo visible al editar un repuesto -->
+                <TextBox materialDesign:HintAssist.Hint="Cantidad a restar (opcional)"
+                         Text="{Binding NuevoRestar}"
+                         PreviewTextInput="SoloNumeros_PreviewTextInput"
+                         Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                         Margin="0,0,0,15"
+                         Visibility="{Binding ModoEdicion, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                <!-- Campo mínimo (deshabilitado por defecto) -->
+                <TextBox materialDesign:HintAssist.Hint="Nuevo stock mínimo"
+                         Text="{Binding NuevoMinimo}"
+                         PreviewTextInput="SoloNumeros_PreviewTextInput"
+                         Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                         Margin="0,0,0,10"
+                         IsEnabled="{Binding PuedeEditarMinimo}"/>
+
+                <!-- Checkbox para habilitar el mínimo -->
+                <CheckBox Content="✏️ Editar stock mínimo"
+                          IsChecked="{Binding EditarMinimo}"
+                          Margin="0,0,0,20"
+                          FontWeight="SemiBold"
+                          Foreground="#475569"
+                          Visibility="{Binding InfoRepuestoSeleccionado, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"/>
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0"
+                            Command="{Binding GuardarRepuestoCommand}"
+                            Content="{Binding TextoBotonGuardar}"
+                            MinHeight="45"
+                            Padding="16,10"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Cursor="Hand"/>
+
+                    <Button Grid.Column="1"
+                            Command="{Binding CancelRepuestoCommand}"
+                            Content="❌ Cancelar"
+                            Height="45" MinWidth="110" Padding="16,0"
+                            Margin="10,0,0,0"
+                            Background="#94A3B8" Foreground="White"
+                            BorderThickness="0" FontWeight="SemiBold"
+                            ToolTip="Limpiar formulario"
+                            Cursor="Hand"/>
+                </Grid>
+            </StackPanel>
+        </materialDesign:Card>
+    </Grid>
+</UserControl>

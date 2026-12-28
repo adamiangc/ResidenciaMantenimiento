@@ -1,0 +1,269 @@
+﻿<UserControl x:Class="ResidenciaMantenimiento.Views.CalendarioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:viewmodels="clr-namespace:ResidenciaMantenimiento.ViewModels"
+             xmlns:converters="clr-namespace:ResidenciaMantenimiento.Converters"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="CustomBoolToVis" />
+    </UserControl.Resources>
+
+    <Grid Background="#F5F5F5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ═══ Cabecera ═══ -->
+        <Border Grid.Row="0" Background="#2C3E50" Padding="15">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="CalendarMonth" Width="24" Height="24" Foreground="White" VerticalAlignment="Center"/>
+                    <TextBlock Text=" CALENDARIO DE MANTENIMIENTOS" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+
+                <Button HorizontalAlignment="Right" 
+                        Command="{Binding ImprimirInformeMesCommand}" 
+                        Style="{StaticResource MaterialDesignRaisedButton}"
+                        Background="#2E7D32" BorderBrush="#2E7D32">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Printer" Margin="0,0,8,0"/>
+                        <TextBlock Text="IMPRIMIR INFORME MES"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Leyenda ═══ -->
+        <Border Grid.Row="1" Background="White" Padding="10" Margin="15,10,15,0" CornerRadius="8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="15,0">
+                    <Border Width="15" Height="15" Background="#D4EFDF" BorderBrush="#27AE60" BorderThickness="1"/>
+                    <TextBlock Text=" MANTENIMIENTO" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="15,0">
+                    <Border Width="15" Height="15" Background="#FDEBD0" BorderBrush="#F39C12" BorderThickness="1"/>
+                    <TextBlock Text=" RECORDATORIO" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="15,0">
+                    <Border Width="15" Height="15" Background="#FADBD8" BorderBrush="#E74C3C" BorderThickness="1"/>
+                    <TextBlock Text=" URGENTE" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ Navegación de mes ═══ -->
+        <Border Grid.Row="2" Background="White" Padding="10" Margin="15,10,15,5" CornerRadius="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="Anterior"
+                        Command="{Binding MesAnteriorCommand}"
+                        Width="100"
+                        Style="{StaticResource MaterialDesignFlatButton}"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding NombreMesAnio}"
+                               FontSize="18" FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+                    <!-- 🆕 Botón Hoy -->
+                    <Button Content="Hoy"
+                            Command="{Binding IrAHoyCommand}"
+                            Style="{StaticResource MaterialDesignFlatButton}"
+                            Foreground="#3B82F6"
+                            FontSize="11" FontWeight="SemiBold"
+                            Margin="10,0,0,0" Padding="8,2"
+                            Cursor="Hand"
+                            ToolTip="Volver al mes actual"/>
+                </StackPanel>
+
+                <Button Grid.Column="2"
+                        Content="Siguiente"
+                        Command="{Binding MesSiguienteCommand}"
+                        Width="100"
+                        Style="{StaticResource MaterialDesignFlatButton}"/>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Contenido principal ═══ -->
+        <Grid Grid.Row="3" Margin="15,5,15,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Calendario -->
+            <Border Grid.Column="0" Background="White" CornerRadius="8" Padding="10" Margin="0,0,10,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <UniformGrid Grid.Row="0" Columns="7" Margin="0,0,0,10">
+                        <TextBlock Text="LUN" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Text="MAR" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Text="MIE" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Text="JUE" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Text="VIE" HorizontalAlignment="Center" FontWeight="Bold"/>
+                        <TextBlock Text="SAB" HorizontalAlignment="Center" FontWeight="Bold" Foreground="Red"/>
+                        <TextBlock Text="DOM" HorizontalAlignment="Center" FontWeight="Bold" Foreground="Red"/>
+                    </UniformGrid>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Dias}" 
+                             SelectedItem="{Binding DiaSeleccionado}"
+                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="7"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#F0F0F0" BorderThickness="1" MinHeight="85" Padding="5">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="White"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsHoy}" Value="True">
+                                                    <Setter Property="Background" Value="#EBF5FB"/>
+                                                    <Setter Property="BorderBrush" Value="#3498DB"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding EsMesActual}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.3"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding TieneMantenimientos}" Value="True">
+                                                    <Setter Property="Background" Value="#D4EFDF"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding TieneRecordatorios}" Value="True">
+                                                    <Setter Property="Background" Value="#FDEBD0"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding TieneUrgentes}" Value="True">
+                                                    <Setter Property="Background" Value="#FADBD8"/>
+                                                    <Setter Property="BorderBrush" Value="#E74C3C"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding NumeroDia}" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                        <StackPanel Margin="0,5,0,0">
+                                            <Border Visibility="{Binding TieneUrgentes, Converter={StaticResource CustomBoolToVis}}" 
+                                                    Background="#E74C3C" CornerRadius="3" Margin="0,1" Padding="2">
+                                                <TextBlock Text="URGENTE" Foreground="White" FontSize="7" HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <Border Visibility="{Binding TieneMantenimientos, Converter={StaticResource CustomBoolToVis}}" 
+                                                    Background="#27AE60" CornerRadius="3" Margin="0,1" Padding="2">
+                                                <TextBlock Text="MANT" Foreground="White" FontSize="7" HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <Border Visibility="{Binding TieneRecordatorios, Converter={StaticResource CustomBoolToVis}}" 
+                                                    Background="#F39C12" CornerRadius="3" Margin="0,1" Padding="2">
+                                                <TextBlock Text="REC" Foreground="White" FontSize="7" HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- Panel lateral: tareas del día -->
+            <materialDesign:Card Grid.Column="1" UniformCornerRadius="8" Padding="15" Background="White">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,0,15">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Tareas del Día" FontSize="16" FontWeight="Bold" Foreground="#2C3E50"/>
+                                <TextBlock Text="{Binding DiaSeleccionado.Fecha, StringFormat='dd MMMM yyyy'}" Foreground="#64748B"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Command="{Binding ImprimirInformeDiaCommand}"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Height="36"
+                                    Padding="12,0"
+                                    VerticalAlignment="Center"
+                                    ToolTip="Imprimir la lista de tareas del día (chuleta)">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="Printer" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Imprimir día" VerticalAlignment="Center" FontSize="12"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Separator Margin="0,10"/>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1">
+                        <ItemsControl ItemsSource="{Binding TareasDiaSeleccionado}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <materialDesign:Card Margin="0,0,0,10" Padding="10"
+                                                         Cursor="Hand"
+                                                         ToolTip="Pulsa para ver esta tarea en Mantenimientos">
+                                        <!-- 🆕 MouseBinding para navegar -->
+                                        <materialDesign:Card.InputBindings>
+                                            <MouseBinding Gesture="LeftClick"
+                                                          Command="{Binding DataContext.IrATareaConcretaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          CommandParameter="{Binding}"/>
+                                        </materialDesign:Card.InputBindings>
+
+                                        <materialDesign:Card.Style>
+                                            <Style TargetType="materialDesign:Card">
+                                                <Setter Property="Background" Value="#F8FAFC"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFinalizado}" Value="True">
+                                                        <Setter Property="Background" Value="#DCFCE7"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding EsUrgente}" Value="True">
+                                                        <Setter Property="Background" Value="#FEE2E2"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </materialDesign:Card.Style>
+
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Titulo}" FontWeight="Bold" FontSize="13"/>
+                                            <TextBlock Text="{Binding Descripcion}" FontSize="12" TextWrapping="Wrap" Margin="0,4"/>
+                                            <TextBlock Text="{Binding NombreUbicacion}" FontSize="11" Foreground="#3B82F6" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                    </materialDesign:Card>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </materialDesign:Card>
+        </Grid>
+    </Grid>
+</UserControl>

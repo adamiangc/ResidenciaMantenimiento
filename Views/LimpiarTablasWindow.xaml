@@ -1,0 +1,178 @@
+﻿<Window x:Class="ResidenciaMantenimiento.Views.LimpiarTablasWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="🗑️ Limpiar tablas de la base de datos"
+        Height="650" Width="750"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="#F3F4F6">
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- CABECERA -->
+        <Border Grid.Row="0" Background="#FEF2F2" CornerRadius="10"
+                BorderBrush="#FCA5A5" BorderThickness="2"
+                Padding="15" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="⚠️ SELECCIONA LAS TABLAS A LIMPIAR"
+                           FontSize="16" FontWeight="Bold" Foreground="#991B1B"/>
+                <TextBlock Text="Solo se borrarán las tablas que marques. Esta acción no se puede deshacer."
+                           FontSize="12" Foreground="#7F1D1D"
+                           Margin="0,5,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- BOTONES SELECCIÓN MASIVA -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="✅ Seleccionar todo"
+                    Command="{Binding SeleccionarTodoCommand}"
+                    Padding="12,6" Margin="0,0,8,0"
+                    Background="#10B981" Foreground="White"
+                    BorderThickness="0" Cursor="Hand"/>
+
+            <Button Content="❌ Deseleccionar todo"
+                    Command="{Binding DeseleccionarTodoCommand}"
+                    Padding="12,6"
+                    Background="#64748B" Foreground="White"
+                    BorderThickness="0" Cursor="Hand"/>
+
+            <TextBlock Text="{Binding ResumenSeleccion}"
+                       FontSize="12" FontWeight="SemiBold"
+                       Foreground="#334155"
+                       VerticalAlignment="Center"
+                       Margin="20,0,0,0"/>
+        </StackPanel>
+
+        <!-- LISTA DE TABLAS -->
+        <Border Grid.Row="2" Background="White" CornerRadius="10"
+                BorderBrush="#E2E8F0" BorderThickness="1"
+                Padding="5">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Tablas}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="10,8" Margin="2"
+                                    CornerRadius="6" BorderThickness="1"
+                                    BorderBrush="#E5E7EB">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="White"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Seleccionada}" Value="True">
+                                                <Setter Property="Background" Value="#EFF6FF"/>
+                                                <Setter Property="BorderBrush" Value="#3B82F6"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding EsPeligrosa}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FCA5A5"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <CheckBox Grid.Column="0"
+                                              IsChecked="{Binding Seleccionada}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,10,0"/>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding NombreHumano}"
+                                                   FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="#1E293B"/>
+                                        <TextBlock Text="{Binding NombreTabla}"
+                                                   FontSize="10" Foreground="#64748B"/>
+                                    </StackPanel>
+
+                                    <Border Grid.Column="2"
+                                            CornerRadius="6" Padding="6,2"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,10,0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#DBEAFE"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding BaseDatos}" Value="ppcl">
+                                                        <Setter Property="Background" Value="#FEF3C7"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock FontSize="10" FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="PRO"/>
+                                                    <Setter Property="Foreground" Value="#1E40AF"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding BaseDatos}" Value="ppcl">
+                                                            <Setter Property="Text" Value="PPCL"/>
+                                                            <Setter Property="Foreground" Value="#92400E"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+
+                                    <Border Grid.Column="3"
+                                            Background="#F1F5F9"
+                                            CornerRadius="6" Padding="8,2"
+                                            VerticalAlignment="Center">
+                                        <TextBlock FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="#475569">
+                                            <Run Text="{Binding NumeroFilas, Mode=OneWay}"/>
+                                            <Run Text=" filas"/>
+                                        </TextBlock>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <!-- PIE CON BOTONES -->
+        <Grid Grid.Row="3" Margin="0,15,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="{Binding MensajeEstado}"
+                       FontSize="12" FontWeight="SemiBold"
+                       Foreground="#DC2626"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"/>
+
+            <Button Grid.Column="1"
+                    Content="Cancelar"
+                    Click="BtnCancelar_Click"
+                    Padding="20,10" Margin="0,0,10,0"
+                    Background="#64748B" Foreground="White"
+                    BorderThickness="0" Cursor="Hand"/>
+
+            <Button Grid.Column="2"
+                    Content="🗑️ LIMPIAR SELECCIONADAS"
+                    Command="{Binding LimpiarSeleccionadasCommand}"
+                    Padding="20,10"
+                    Background="#DC2626" Foreground="White"
+                    FontWeight="Bold"
+                    BorderThickness="0" Cursor="Hand"/>
+        </Grid>
+    </Grid>
+</Window>

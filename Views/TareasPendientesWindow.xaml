@@ -1,0 +1,247 @@
+﻿<Window x:Class="ResidenciaMantenimiento.Views.TareasPendientesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Tareas pendientes"
+        Height="600" Width="800"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC"
+        ResizeMode="CanResize"
+        ShowInTaskbar="True"
+        Topmost="True"
+        WindowStyle="SingleBorderWindow"
+        Icon="/Assets/app_logo.png">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#DC2626" Padding="20,15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <materialDesign:PackIcon Grid.Column="0"
+                                         Kind="AlertCircleOutline"
+                                         Width="36" Height="36"
+                                         Foreground="White"
+                                         VerticalAlignment="Center"
+                                         Margin="0,0,15,0"/>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="TAREAS PENDIENTES"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+                    <TextBlock Text="Residencia 'Virgen de las Nieves'"
+                               FontSize="12"
+                               Foreground="#FEE2E2"
+                               Margin="0,3,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#991B1B"
+                            CornerRadius="999"
+                            Padding="12,6"
+                            VerticalAlignment="Center"
+                            Margin="0,0,10,0">
+                        <TextBlock x:Name="TxtContador"
+                                   Text="0"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="White"/>
+                    </Border>
+
+                    <!-- 🆕 Botón X -->
+                    <Button Click="BtnCerrar_Click"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Width="30" Height="30"
+                            ToolTip="Cerrar">
+                        <materialDesign:PackIcon Kind="Close"
+                                                 Foreground="White"
+                                                 Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="15">
+            <ItemsControl x:Name="ListaTareas">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="White"
+                                CornerRadius="10"
+                                Padding="15"
+                                Margin="0,0,0,12"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" Opacity="0.08" ShadowDepth="2"/>
+                            </Border.Effect>
+
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <materialDesign:PackIcon Grid.Column="0"
+                                                             Kind="AlertCircle"
+                                                             Width="20" Height="20"
+                                                             Foreground="#DC2626"
+                                                             VerticalAlignment="Top"
+                                                             Margin="0,2,10,0"/>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Descripcion}"
+                                                   FontSize="14"
+                                                   FontWeight="Bold"
+                                                   Foreground="#1E293B"
+                                                   TextWrapping="Wrap"/>
+                                        <TextBlock FontSize="12"
+                                                   Foreground="#64748B"
+                                                   Margin="0,4,0,0">
+                                            <Run Text="📍"/>
+                                            <Run Text="{Binding NombreUbicacion, Mode=OneWay}"/>
+                                            <Run Text=" · 👷"/>
+                                            <Run Text="{Binding Tecnico, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Grid.Row="1"
+                                            Orientation="Horizontal"
+                                            Margin="30,8,0,0">
+                                    <TextBlock Text="{Binding FechaProgramada, StringFormat='📅 {0:dd/MM/yyyy}'}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               Margin="0,0,15,0"/>
+                                    <TextBlock Text="{Binding Categoria, StringFormat='🏷️ {0}'}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               Margin="0,0,15,0"/>
+                                    <TextBlock Text="{Binding EstadoMostrar, StringFormat='📊 {0}'}"
+                                               FontSize="11"
+                                               Foreground="#64748B"/>
+                                </StackPanel>
+
+                                <WrapPanel Grid.Row="2" Margin="30,12,0,0">
+                                    <Button Content="⏸️ 30m"
+                                            Tag="{Binding Id}"
+                                            Click="BtnPausa30_Click"
+                                            Margin="0,0,8,0"
+                                            Padding="10,5"
+                                            Background="#8B5CF6"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+
+                                    <Button Content="⏸️ 2h"
+                                            Tag="{Binding Id}"
+                                            Click="BtnPausa2h_Click"
+                                            Margin="0,0,8,0"
+                                            Padding="10,5"
+                                            Background="#F59E0B"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+
+                                    <Button Content="🔕 Mañana"
+                                            Tag="{Binding Id}"
+                                            Click="BtnSilenciarManana_Click"
+                                            Margin="0,0,8,0"
+                                            Padding="10,5"
+                                            Background="#64748B"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+
+                                    <Button Content="⏱️ Otra..."
+                                            Tag="{Binding Id}"
+                                            Click="BtnPausaCustom_Click"
+                                            Margin="0,0,8,0"
+                                            Padding="10,5"
+                                            Background="#6366F1"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+
+                                    <Button Content="👁️ Ver"
+                                            Tag="{Binding Id}"
+                                            Click="BtnVer_Click"
+                                            Margin="0,0,8,0"
+                                            Padding="10,5"
+                                            Background="#3B82F6"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+
+                                    <Button Content="✓ OK"
+                                            Tag="{Binding Id}"
+                                            Click="BtnOk_Click"
+                                            Padding="10,5"
+                                            Background="#10B981"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            materialDesign:ButtonAssist.CornerRadius="6"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="2"
+                Background="White"
+                Padding="15"
+                BorderBrush="#E2E8F0"
+                BorderThickness="0,1,0,0">
+            <Button Content="✓ Entendido, continuar"
+                    Click="BtnCerrar_Click"
+                    Height="45"
+                    Background="#10B981"
+                    Foreground="White"
+                    BorderThickness="0"
+                    FontSize="14"
+                    FontWeight="Bold"
+                    Cursor="Hand"
+                    materialDesign:ButtonAssist.CornerRadius="8"/>
+        </Border>
+    </Grid>
+</Window>

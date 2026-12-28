@@ -1,0 +1,29 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36930.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResidenciaMantenimiento", "ResidenciaMantenimiento.csproj", "{6BF83ABD-2275-45CE-8C09-2BB4EB89AAFF}"
+EndProject
+Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "residenciaSetup", "..\residenciaSetup\residenciaSetup.vdproj", "{AB087459-7EEF-C567-740C-1A3FF7720284}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6BF83ABD-2275-45CE-8C09-2BB4EB89AAFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6BF83ABD-2275-45CE-8C09-2BB4EB89AAFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6BF83ABD-2275-45CE-8C09-2BB4EB89AAFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6BF83ABD-2275-45CE-8C09-2BB4EB89AAFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AB087459-7EEF-C567-740C-1A3FF7720284}.Debug|Any CPU.ActiveCfg = Debug
+		{AB087459-7EEF-C567-740C-1A3FF7720284}.Release|Any CPU.ActiveCfg = Release
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D9E17109-4E4A-45FB-A724-63ACDBBA6059}
+	EndGlobalSection
+EndGlobal

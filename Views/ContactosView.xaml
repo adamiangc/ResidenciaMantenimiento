@@ -1,0 +1,87 @@
+﻿<UserControl x:Class="ResidenciaMantenimiento.Views.ContactosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Barra de herramientas -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <TextBlock Text="Buscar:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBox Text="{Binding FiltroBusqueda, UpdateSourceTrigger=PropertyChanged}" 
+                         Width="200" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Command="{Binding AgregarContactoCommand}" Margin="5,0" Padding="10,5">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="＋" FontWeight="Bold" Margin="0,0,5,0"/>
+                        <TextBlock Text="Nuevo contacto"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Command="{Binding GuardarCambiosCommand}" Margin="5,0" Padding="10,5">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="💾" Margin="0,0,5,0"/>
+                        <TextBlock Text="Guardar"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 🆕 Cancelar -->
+                <Button Command="{Binding CancelarCambiosCommand}" Margin="5,0" Padding="10,5"
+                        Background="#94A3B8" Foreground="White" BorderThickness="0"
+                        ToolTip="Descartar los cambios no guardados"
+                        Cursor="Hand">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="❌" Margin="0,0,5,0"/>
+                        <TextBlock Text="Cancelar"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Content="🖨️ Imprimir / PDF"
+                        Click="BtnImprimirPdf_Click"
+                        Background="#6B7280" Foreground="White"
+                        Padding="12,6" Margin="0,0,8,0"
+                        BorderThickness="0" FontWeight="Bold" Cursor="Hand"/>
+            </StackPanel>
+
+        </DockPanel>
+
+        <!-- Tabla de contactos -->
+        <DataGrid Grid.Row="1" 
+                  ItemsSource="{Binding ContactosFiltrados}"
+                  SelectedItem="{Binding ContactoSeleccionado}"
+                  SelectionUnit="Cell" SelectionMode="Single"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"/>
+                <DataGridTextColumn Header="Empresa" Binding="{Binding Empresa}" Width="*"/>
+                <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="110"/>
+                <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="150"/>
+                <DataGridTextColumn Header="Notas" Binding="{Binding Notas}" Width="150"/>
+                <DataGridTemplateColumn Header="" Width="60">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="🗑️ Eliminar" 
+                    Command="{Binding DataContext.EliminarContactoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CommandParameter="{Binding}"
+                    ToolTip="Eliminar contacto"
+                    Padding="8,4"
+                    Background="#EF4444" Foreground="White" BorderThickness="0"
+                    Cursor="Hand" FontSize="12">
+                            </Button>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

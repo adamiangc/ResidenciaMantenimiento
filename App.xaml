@@ -1,0 +1,77 @@
+<Application x:Class="ResidenciaMantenimiento.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:vm="clr-namespace:ResidenciaMantenimiento.ViewModels"
+             xmlns:views="clr-namespace:ResidenciaMantenimiento.Views"
+             xmlns:conv="clr-namespace:ResidenciaMantenimiento.Converters"
+             StartupUri="Views/LoginView.xaml">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <materialDesign:BundledTheme BaseTheme="Light" PrimaryColor="Indigo" SecondaryColor="Cyan" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Card.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.ComboBox.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.TextBox.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.DatePicker.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.ProgressBar.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.CheckBox.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.ListBox.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.DataGrid.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.PasswordBox.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converters -->
+            <conv:InverseBoolConverter x:Key="InverseBoolConverter" />
+
+            <DataTemplate DataType="{x:Type vm:BienvenidaViewModel}">
+                <views:BienvenidaView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:UbicacionesViewModel}">
+                <views:UbicacionesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MantenimientosViewModel}">
+                <views:MantenimientosView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:InventarioViewModel}">
+                <views:InventarioView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:HistorialViewModel}">
+                <views:HistorialView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CalendarioViewModel}">
+                <views:CalendarioView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}">
+                <views:ConfiguracionView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:InformesViewModel}">
+                <views:InformesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RecordatoriosViewModel}">
+                <views:RecordatoriosView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EstadisticasViewModel}">
+                <views:EstadisticasView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SincronizacionViewModel}">
+                <views:SincronizacionView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ContactosViewModel}">
+                <views:ContactosView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PpclViewModel}">
+                <views:PpclView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProductosViewModel}">
+                <views:ProductosView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:NotasViewModel}">
+                <views:NotasView />
+            </DataTemplate>
+
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

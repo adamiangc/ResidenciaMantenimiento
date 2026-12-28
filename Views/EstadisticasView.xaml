@@ -1,0 +1,345 @@
+﻿<UserControl x:Class="ResidenciaMantenimiento.Views.EstadisticasView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:lvc="clr-namespace:LiveCharts.Wpf;assembly=LiveCharts.Wpf"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ResidenciaMantenimiento.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EstadisticasViewModel}"
+             Background="#F8FAFC">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <!--  CABECERA                                                -->
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Informe de Actividades de Mantenimiento"
+                               FontSize="26" FontWeight="Bold" Foreground="#1E293B"/>
+                    <TextBlock Text="{Binding ResumenKpi}"
+                               FontSize="12" Foreground="#64748B"
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <DatePicker SelectedDate="{Binding FechaInicio}" Width="130" Margin="0,0,8,0"
+                                materialDesign:HintAssist.Hint="Desde"
+                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"/>
+                    <DatePicker SelectedDate="{Binding FechaFin}" Width="130" Margin="0,0,8,0"
+                                materialDesign:HintAssist.Hint="Hasta"
+                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"/>
+                    <ComboBox ItemsSource="{Binding Ubicaciones}"
+                              SelectedItem="{Binding UbicacionSeleccionada}"
+                              DisplayMemberPath="Nombre"
+                              Width="170" Margin="0,0,8,0"
+                              materialDesign:HintAssist.Hint="Ubicación"
+                              Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                    <Button Command="{Binding RefrescarCommand}"
+                            Content="Actualizar"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Height="40" Padding="16,0" Margin="0,0,8,0"
+                            Cursor="Hand"/>
+                    <Button Command="{Binding ExportarExcelCommand}"
+                            Content="📊 Excel"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Height="40" Padding="16,0"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <!--  KPIs GRANDES (5 tarjetas)                               -->
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <UniformGrid Columns="5" Margin="0,0,0,15">
+                <materialDesign:Card Margin="5" Padding="16" UniformCornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TotalMantenimientos}"
+                                   FontSize="38" FontWeight="Bold"
+                                   Foreground="#1E3A8A" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Total de tareas"
+                                   FontSize="12" Foreground="#64748B"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <materialDesign:Card Margin="5" Padding="16" UniformCornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TareasCerradas}"
+                                   FontSize="38" FontWeight="Bold"
+                                   Foreground="#10B981" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Cerradas"
+                                   FontSize="12" Foreground="#64748B"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <materialDesign:Card Margin="5" Padding="16" UniformCornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TareasAbiertas}"
+                                   FontSize="38" FontWeight="Bold"
+                                   Foreground="#EA580C" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Abiertas"
+                                   FontSize="12" Foreground="#64748B"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <materialDesign:Card Margin="5" Padding="16" UniformCornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding RatioPreventivos, StringFormat='{}{0}%'}"
+                                   FontSize="38" FontWeight="Bold"
+                                   Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Ratio preventivos"
+                                   FontSize="12" Foreground="#64748B"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <materialDesign:Card Margin="5" Padding="16" UniformCornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding PorcentajePreventivosCumplidos, StringFormat='{}{0}%'}"
+                                   FontSize="38" FontWeight="Bold"
+                                   Foreground="#10B981" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Preventivos cumplidos"
+                                   FontSize="12" Foreground="#64748B"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </materialDesign:Card>
+            </UniformGrid>
+
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <!--  Fila 1 · GRÁFICO BARRAS MENSUAL + DONUT                 -->
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <Grid Margin="0,0,0,15">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Gráfico de barras mensual con objetivo -->
+                <materialDesign:Card Grid.Column="0" Margin="5" Padding="15" UniformCornerRadius="10">
+                    <StackPanel>
+                        <TextBlock Text="Cumplimiento de actividades por mes"
+                                   FontWeight="Bold" Foreground="#1E293B" FontSize="14"
+                                   Margin="0,0,0,10"/>
+                        <lvc:CartesianChart Series="{Binding SeriesCumplimientoMes}"
+                                            Height="300"
+                                            LegendLocation="Top">
+                            <lvc:CartesianChart.AxisX>
+                                <lvc:Axis Title="Mes"
+              FontSize="11"
+              LabelsRotation="0"
+              Labels="{Binding EjeXMeses}"
+              MinValue="0"
+              MaxValue="{Binding EjeXMeses.Count}">
+                                    <lvc:Axis.Separator>
+                                        <lvc:Separator Step="1" IsEnabled="False"/>
+                                    </lvc:Axis.Separator>
+                                </lvc:Axis>
+                            </lvc:CartesianChart.AxisX>
+                            <lvc:CartesianChart.AxisY>
+                                <lvc:Axis Title="Nº de tareas" FontSize="11"/>
+                            </lvc:CartesianChart.AxisY>
+                        </lvc:CartesianChart>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <!-- Donut grande -->
+                <materialDesign:Card Grid.Column="1" Margin="5" Padding="15" UniformCornerRadius="10">
+                    <StackPanel>
+                        <TextBlock Text="Cumplimiento preventivos"
+                                   FontWeight="Bold" Foreground="#1E293B" FontSize="14"
+                                   Margin="0,0,0,10"/>
+                        <Grid Height="300">
+                            <lvc:PieChart Series="{Binding SeriesDonut}"
+                                          InnerRadius="80"
+                                          LegendLocation="None"
+                                          DataTooltip="{x:Null}"
+                                          Hoverable="False"/>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding PorcentajePreventivosCumplidos, StringFormat='{}{0}%'}"
+               FontSize="38" FontWeight="Bold"
+               Foreground="#10B981"
+               HorizontalAlignment="Center"/>
+                                <TextBlock FontSize="11" Foreground="#64748B"
+               HorizontalAlignment="Center">
+        <Run Text="{Binding PreventivosFinalizados, Mode=OneWay}"/>
+        <Run Text=" de "/>
+        <Run Text="{Binding PreventivosTotales, Mode=OneWay}"/>
+        <Run Text=" preventivos"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </materialDesign:Card>
+            </Grid>
+
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <!--  Fila 2 · TOP UBICACIONES BARRAS AGRUPADAS               -->
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <materialDesign:Card Margin="5,0,5,15" Padding="15" UniformCornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="Top 5 ubicaciones · cerradas vs abiertas"
+                               FontWeight="Bold" Foreground="#1E293B" FontSize="14"
+                               Margin="0,0,0,10"/>
+                    <lvc:CartesianChart Series="{Binding SeriesPorUrgencia}"
+                                        Height="300"
+                                        LegendLocation="Top">
+                        <lvc:CartesianChart.AxisX>
+                            <lvc:Axis Labels="{Binding EjeXUbicaciones}"
+                                      FontSize="11">
+                                <lvc:Axis.Separator>
+                                    <lvc:Separator Step="1" IsEnabled="False"/>
+                                </lvc:Axis.Separator>
+                            </lvc:Axis>
+                        </lvc:CartesianChart.AxisX>
+                        <lvc:CartesianChart.AxisY>
+                            <lvc:Axis Title="Nº de tareas" FontSize="11"/>
+                        </lvc:CartesianChart.AxisY>
+                    </lvc:CartesianChart>
+                </StackPanel>
+            </materialDesign:Card>
+
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <!--  Fila 3 · KPIs SECUNDARIOS + TABLA                       -->
+            <!-- ═══════════════════════════════════════════════════════ -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <materialDesign:Card Margin="5,0,5,10" Padding="14" UniformCornerRadius="10">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="AlertCircleOutline"
+                                                     Width="26" Height="26"
+                                                     Foreground="#E11D48"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,12,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Urgencias activas"
+                                           FontSize="11" Foreground="#64748B"/>
+                                <TextBlock Text="{Binding MantenimientosUrgentes}"
+                                           FontSize="24" FontWeight="Bold"
+                                           Foreground="#E11D48"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </materialDesign:Card>
+
+                    <materialDesign:Card Margin="5,0,5,10" Padding="14" UniformCornerRadius="10">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="PackageVariant"
+                                                     Width="26" Height="26"
+                                                     Foreground="#F59E0B"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,12,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Stock crítico"
+                                           FontSize="11" Foreground="#64748B"/>
+                                <TextBlock Text="{Binding TotalStockBajo}"
+                                           FontSize="24" FontWeight="Bold"
+                                           Foreground="#F59E0B"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </materialDesign:Card>
+
+                    <materialDesign:Card Margin="5,0,5,10" Padding="14" UniformCornerRadius="10">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ClockOutline"
+                                                     Width="26" Height="26"
+                                                     Foreground="#475569"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,12,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Tiempo medio respuesta"
+                                           FontSize="11" Foreground="#64748B"/>
+                                <TextBlock Text="{Binding TiempoMedioRespuesta, StringFormat='{}{0} días'}"
+                                           FontSize="24" FontWeight="Bold"
+                                           Foreground="#475569"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </materialDesign:Card>
+
+                    <materialDesign:Card Margin="5,0,5,10" Padding="14" UniformCornerRadius="10">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Refresh"
+                                                     Width="26" Height="26"
+                                                     Foreground="#EA580C"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,12,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Reincidencias"
+                                           FontSize="11" Foreground="#64748B"/>
+                                <TextBlock FontSize="24" FontWeight="Bold" Foreground="#EA580C">
+                                    <Run Text="{Binding Reincidencias, Mode=OneWay}"/>
+                                    <Run Text=" ("/><Run Text="{Binding PorcentajeReincidencia, Mode=OneWay, StringFormat='{}{0}%'}"/><Run Text=")"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                    </materialDesign:Card>
+                </StackPanel>
+
+                <materialDesign:Card Grid.Column="1" Margin="5,0,5,10" Padding="15" UniformCornerRadius="10">
+                    <StackPanel>
+                        <TextBlock Text="Diagnóstico · Top 10 ubicaciones problemáticas"
+                                   FontWeight="Bold" Foreground="#1E293B" FontSize="14"
+                                   Margin="0,0,0,10"/>
+                        <DataGrid ItemsSource="{Binding TopUbicacionesProblematicas}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  IsReadOnly="True"
+                                  Background="White"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  BorderThickness="0"
+                                  MaxHeight="400"
+                                  RowHeight="36">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Ubicación"
+                                                    Binding="{Binding Ubicacion}"
+                                                    Width="*"
+                                                    MinWidth="150"/>
+                                <DataGridTextColumn Header="Total"
+                                                    Binding="{Binding Total}"
+                                                    Width="70"/>
+                                <DataGridTextColumn Header="Correctivos"
+                                                    Binding="{Binding Correctivos}"
+                                                    Width="100">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#EA580C"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Preventivos"
+                                                    Binding="{Binding Preventivos}"
+                                                    Width="100">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#3B82F6"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="% Correctivos"
+                                                    Binding="{Binding PorcentajeCorrectivos, StringFormat='{}{0}%'}"
+                                                    Width="110"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </materialDesign:Card>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
