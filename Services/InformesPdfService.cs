@@ -98,5 +98,30 @@ namespace ResidenciaMantenimiento.Services
                 cabeceras,
                 filas);
         }
+
+        public void GenerarPdfControlSeguridad(string ruta)
+        {
+            var items = _db.GetControlSeguridad(); // solo los no borrados
+
+            var cabeceras = new[] {
+        "HAB.", "TIMBRE", "BUSCA", "PILA", "TIMBRE", "BUSCA", "PILA"
+    };
+
+            var filas = items.Select(i => new[] {
+        i.Habitacion,
+        i.HabTimbre, i.HabBusca, i.HabPila,
+        i.AseoTimbre, i.AseoBusca, i.AseoPila
+    }).ToList();
+
+            // Nota: la cabecera agrupada (HABITACION / ASEO) no la soporta
+            // directamente GenerarPdfEstandar, pero puedes añadir una fila
+            // de subtítulo o adaptar el método.
+            ReportService.GenerarPdfEstandar(
+                ruta,
+                "CONTROL DE SEGURIDAD",
+                $"Total: {filas.Count} habitación(es) revisada(s)",
+                cabeceras,
+                filas);
+        }
     }
 }

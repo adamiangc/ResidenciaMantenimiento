@@ -71,6 +71,9 @@
             <DataTemplate DataType="{x:Type vm:NotasViewModel}">
                 <views:NotasView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ControlSeguridadViewModel}">
+                <views:ControlSeguridadView/>
+            </DataTemplate>
 
         </ResourceDictionary>
     </Application.Resources>

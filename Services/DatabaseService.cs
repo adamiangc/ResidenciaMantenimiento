@@ -268,6 +268,19 @@ CREATE TABLE IF NOT EXISTS Notas (
     FechaCreacion     TEXT,
     FechaModificacion TEXT NOT NULL         -- ISO 8601
 );
+ CREATE TABLE IF NOT EXISTS ControlSeguridad (
+        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Habitacion TEXT NOT NULL,
+        HabTimbre TEXT,
+        HabBusca TEXT,
+        HabPila TEXT,
+        AseoTimbre TEXT,
+        AseoBusca TEXT,
+        AseoPila TEXT,
+        FechaRevision TEXT,
+        Usuario TEXT,
+        IsDeleted INTEGER DEFAULT 0
+    );
 
 CREATE INDEX IF NOT EXISTS IX_Notas_Fecha ON Notas(Fecha);
 CREATE INDEX IF NOT EXISTS IX_Notas_Uuid ON Notas(Uuid);
@@ -2398,6 +2411,49 @@ WHERE Id = @Id";
 
 
         #endregion
+
+        public List<ControlSeguridadItem> GetControlSeguridad()
+        {
+            using var db = GetConnection();
+            return db.Query<ControlSeguridadItem>(
+                "SELECT * FROM ControlSeguridad WHERE IsDeleted = 0 ORDER BY Habitacion")
+                .ToList();
+        }
+
+        public void GuardarControlSeguridad(ControlSeguridadItem item)
+        {
+            using var db = GetConnection();
+            var existente = db.QueryFirstOrDefault<ControlSeguridadItem>(
+                "SELECT * FROM ControlSeguridad WHERE Habitacion = @Habitacion AND IsDeleted = 0",
+                new { item.Habitacion });
+
+            if (existente != null)
+            {
+                item.Id = existente.Id;
+                db.Execute(@"
+            UPDATE ControlSeguridad SET
+                HabTimbre = @HabTimbre, HabBusca = @HabBusca, HabPila = @HabPila,
+                AseoTimbre = @AseoTimbre, AseoBusca = @AseoBusca, AseoPila = @AseoPila,
+                FechaRevision = @FechaRevision, Usuario = @Usuario
+            WHERE Id = @Id", item);
+            }
+            else
+            {
+                db.Execute(@"
+            INSERT INTO ControlSeguridad
+                (Habitacion, HabTimbre, HabBusca, HabPila,
+                 AseoTimbre, AseoBusca, AseoPila, FechaRevision, Usuario)
+            VALUES
+                (@Habitacion, @HabTimbre, @HabBusca, @HabPila,
+                 @AseoTimbre, @AseoBusca, @AseoPila, @FechaRevision, @Usuario)", item);
+            }
+        }
+
+        public void EliminarControlSeguridad(int id)
+        {
+            using var db = GetConnection();
+            db.Execute("UPDATE ControlSeguridad SET IsDeleted = 1 WHERE Id = @Id", new { Id = id });
+        }
 
 
 

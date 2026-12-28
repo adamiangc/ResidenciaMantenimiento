@@ -215,6 +215,21 @@
                                     <TextBlock Text="Control PPCL" Style="{StaticResource MenuTextStyle}"/>
                                 </StackPanel>
                             </Button>
+                            <Button Command="{Binding ShowControlSeguridadCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CurrentView, Converter={StaticResource TypeToBool}, ConverterParameter=ControlSeguridadViewModel}" Value="True">
+                                                <Setter Property="Tag" Value="Selected"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="ShieldCheckOutline" Width="24" Height="24"/>
+                                    <TextBlock Text="Control Seguridad" Style="{StaticResource MenuTextStyle}"/>
+                                </StackPanel>
+                            </Button>
 
                             <!-- ═══ SECCIÓN: GESTIÓN ═══ -->
                             <TextBlock Text="GESTIÓN" Foreground="#64748B" FontSize="10" FontWeight="Bold"

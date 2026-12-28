@@ -196,6 +196,7 @@ namespace ResidenciaMantenimiento.ViewModels
         [RelayCommand] public void ShowSincronizacion() => Navegar(new SincronizacionViewModel());
         [RelayCommand] public void ShowContactos() => Navegar(new ContactosViewModel());
         [RelayCommand] public void ShowPpcl() => Navegar(new PpclViewModel());
+        [RelayCommand] public void ShowControlSeguridad() => Navegar(new ControlSeguridadViewModel());
         [RelayCommand] public void ShowProductos() => Navegar(new ProductosViewModel());
         [RelayCommand] public void ShowNotas() => Navegar(new NotasViewModel());
         // 🆕 Ir a Notas y seleccionar la nota
