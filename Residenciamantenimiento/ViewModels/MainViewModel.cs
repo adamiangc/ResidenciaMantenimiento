@@ -26,6 +26,7 @@ namespace ResidenciaMantenimiento.ViewModels
 
         // Esta propiedad controla si el texto se ve (ya sea por ratón o por botón)
         [ObservableProperty] private bool _isTextVisible = false;
+        [ObservableProperty] private bool _hayDatosNuevos = false;
         public RotatingFileLogger Logger => RotatingFileLogger.Instance;
 
         public bool EsAdmin => string.Equals(SessionService.UsuarioActual?.Rol, "Administrador", StringComparison.OrdinalIgnoreCase);
@@ -69,6 +70,22 @@ namespace ResidenciaMantenimiento.ViewModels
             // El servidor ahora se gestiona desde App.SyncServer y se inicia manualmente 
             // desde la vista de Sincronización para mayor estabilidad.
             _syncService = App.SyncServer!;
+
+            // 🆕 Suscribirse al evento de datos actualizados del servidor
+            if (_syncService != null)
+            {
+                _syncService.DatosActualizados += () =>
+                {
+                    try
+                    {
+                        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                        {
+                            HayDatosNuevos = true;
+                        }));
+                    }
+                    catch { /* app cerrando o dispatcher nulo */ }
+                };
+            }
 
             Logger.Log("MainViewModel cargado");
 
@@ -153,6 +170,8 @@ namespace ResidenciaMantenimiento.ViewModels
 
             CurrentView = nuevaVista;
             OnPropertyChanged(nameof(CurrentViewName));
+
+            HayDatosNuevos = false;
 
             // Opcional: Si quieres que se cierre solo al hacer clic
             if (IsMenuCollapsed)
@@ -261,10 +280,46 @@ namespace ResidenciaMantenimiento.ViewModels
             return result is bool b && b;
         }
 
+        [RelayCommand]
+        private void RefrescarVistaActual()
+        {
+            // Construye una instancia nueva de la vista actual.
+            // Navegar() se encarga del aviso de "cambios sin guardar",
+            // de OnCurrentViewChanged y de resetear HayDatosNuevos.
+            ObservableObject? nuevaVista = CurrentView switch
+            {
+                BienvenidaViewModel => new BienvenidaViewModel(),
+                MantenimientosViewModel => new MantenimientosViewModel(this),
+                InventarioViewModel => new InventarioViewModel(),
+                UbicacionesViewModel => new UbicacionesViewModel(),
+                RecordatoriosViewModel => new RecordatoriosViewModel(),
+                CalendarioViewModel => new CalendarioViewModel(),
+                EstadisticasViewModel => new EstadisticasViewModel(),
+                ContactosViewModel => new ContactosViewModel(),
+                ProductosViewModel => new ProductosViewModel(),
+                PpclViewModel => new PpclViewModel(),
+                NotasViewModel => new NotasViewModel(),
+                HistorialViewModel => new HistorialViewModel(),
+                InformesViewModel => new InformesViewModel(),
+                SincronizacionViewModel => new SincronizacionViewModel(),
+                ConfiguracionViewModel => new ConfiguracionViewModel(),
+                ControlSeguridadViewModel => new ControlSeguridadViewModel(),
+                _ => null
+            };
 
-       
+            if (nuevaVista == null)
+            {
+                HayDatosNuevos = false;
+                return;
+            }
 
-   
+            Navegar(nuevaVista);
+        }
+
+
+
+
+
 
         [RelayCommand]
         private void TerminarAplicacion() => Application.Current.Shutdown();

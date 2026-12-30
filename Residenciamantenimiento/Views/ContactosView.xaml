@@ -62,9 +62,9 @@
                   CanUserAddRows="False"
                   CanUserDeleteRows="True">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"/>
+                <DataGridTextColumn Header="Nombre*" Binding="{Binding Nombre}" Width="*"/>
                 <DataGridTextColumn Header="Empresa" Binding="{Binding Empresa}" Width="*"/>
-                <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="110"/>
+                <DataGridTextColumn Header="Teléfono*" Binding="{Binding Telefono}" Width="110"/>
                 <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="150"/>
                 <DataGridTextColumn Header="Notas" Binding="{Binding Notas}" Width="150"/>
                 <DataGridTemplateColumn Header="" Width="60">

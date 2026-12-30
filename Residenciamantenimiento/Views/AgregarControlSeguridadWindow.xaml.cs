@@ -1,4 +1,7 @@
-﻿using System.Windows;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
 using ResidenciaMantenimiento.Models;
 
 namespace ResidenciaMantenimiento.Views
@@ -20,8 +23,18 @@ namespace ResidenciaMantenimiento.Views
         {
             Title = $"Editar comprobación · Hab. {item.Habitacion}";
 
+            // Si la habitación original ya no está en el desplegable (renombrada),
+            // la añadimos para no perder el valor al editar.
+            var actuales = (CmbHabitacion.ItemsSource as IEnumerable<string>)?.ToList() ?? new List<string>();
+            if (!string.IsNullOrWhiteSpace(item.Habitacion) && !actuales.Contains(item.Habitacion))
+            {
+                actuales.Add(item.Habitacion);
+                actuales.Sort(StringComparer.OrdinalIgnoreCase);
+                CmbHabitacion.ItemsSource = actuales;
+            }
+
             CmbHabitacion.SelectedItem = item.Habitacion;
-            CmbHabitacion.IsEnabled = false; // no cambiar habitación al editar
+            CmbHabitacion.IsEnabled = false;
 
             CmbHabTimbre.SelectedItem = item.HabTimbre;
             CmbHabBusca.SelectedItem = item.HabBusca;
@@ -34,10 +47,48 @@ namespace ResidenciaMantenimiento.Views
 
         private void CargarOpciones()
         {
-            for (int i = 101; i <= 120; i++) CmbHabitacion.Items.Add(i.ToString());
-            for (int i = 201; i <= 230; i++) CmbHabitacion.Items.Add(i.ToString());
-            CmbHabitacion.SelectedIndex = 0;
+            // ═══════ Habitaciones desde la tabla Ubicaciones ═══════
+            try
+            {
+                var todas = App.Database?.GetUbicaciones() ?? new List<Ubicacion>();
 
+                string Normalizar(string? s) =>
+                    (s ?? "").Trim().ToLowerInvariant()
+                        .Replace("á", "a").Replace("é", "e").Replace("í", "i")
+                        .Replace("ó", "o").Replace("ú", "u");
+
+                var activas = todas.Where(u => !u.IsDeleted).ToList();
+
+                // 1) Preferir las de tipo "Habitación"
+                var habitaciones = activas
+                    .Where(u => Normalizar(u.Tipo) == "habitacion")
+                    .Select(u => (u.Nombre ?? "").Trim())
+                    .Where(n => n.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                // 2) Fallback: si no hay de tipo Habitación, mostrar todas las activas
+                if (habitaciones.Count == 0)
+                {
+                    habitaciones = activas
+                        .Select(u => (u.Nombre ?? "").Trim())
+                        .Where(n => n.Length > 0)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                }
+
+                CmbHabitacion.ItemsSource = habitaciones;
+                if (habitaciones.Count > 0) CmbHabitacion.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ControlSeguridad] Error cargando ubicaciones: {ex.Message}");
+                CmbHabitacion.ItemsSource = Array.Empty<string>();
+            }
+
+            // ═══════ Opciones timbre / busca / pila ═══════
             string[] timbre = { "Funciona", "No funciona" };
             string[] busca = { "Llega señal", "No llega" };
             string[] pila = { "Cambiar", "No cambiar" };

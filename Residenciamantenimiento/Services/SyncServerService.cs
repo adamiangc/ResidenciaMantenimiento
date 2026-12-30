@@ -31,6 +31,14 @@ namespace ResidenciaMantenimiento.Services
 
         public List<string> ConflictosPendientes { get; private set; } = new();
 
+        /// <summary>
+        /// Se dispara cuando el móvil ha enviado datos y se han procesado (POST /api/datos).
+        /// Se lanza en un hilo de fondo: los suscriptores deben marshalar a UI.
+        /// </summary>
+        public event Action? DatosActualizados;
+
+      
+
         public static string GetLocalIP()
         {
             try
@@ -279,9 +287,10 @@ namespace ResidenciaMantenimiento.Services
 
                 if (path == "/api/datos" || path == "/datos")
                 {
+                    bool huboSincronizacion = false;   // 🆕
+
                     if (context.Request.HttpMethod == "POST")
                     {
-                        // 🆕 D.1: límite de tamaño del payload (5 MB)
                         const long MAX_PAYLOAD_BYTES = 5 * 1024 * 1024;
                         if (context.Request.ContentLength64 > MAX_PAYLOAD_BYTES)
                         {
@@ -296,7 +305,6 @@ namespace ResidenciaMantenimiento.Services
                             });
                             return;
                         }
-                        // 🆕 P4: si falla Sincronizar o el parseo, devolvemos 500 y NO enviamos datos
                         try
                         {
                             using var reader = new StreamReader(context.Request.InputStream);
@@ -307,6 +315,7 @@ namespace ResidenciaMantenimiento.Services
                                 try
                                 {
                                     Sincronizar(doc.RootElement);
+                                    huboSincronizacion = true;   // 🆕 solo si Sincronizar terminó bien
                                 }
                                 catch (Exception ex)
                                 {
@@ -334,7 +343,18 @@ namespace ResidenciaMantenimiento.Services
                             return;
                         }
                     }
+
                     await EnviarDatos(response);
+
+                    // 🆕 Avisar a la UI del PC tras la respuesta al móvil
+                    if (huboSincronizacion)
+                    {
+                        try { DatosActualizados?.Invoke(); }
+                        catch (Exception ex)
+                        {
+                            RotatingFileLogger.Instance.Warn($"[SYNC] Error notificando UI: {ex.Message}");
+                        }
+                    }
                     return;
                 }
 
@@ -542,6 +562,11 @@ namespace ResidenciaMantenimiento.Services
                     .ToList();
                 foreach (var u in ubicacionesSinUuid)
                     db.AsignarUuidSiVacio("Ubicaciones", u.Id, Guid.NewGuid().ToString());
+                var controlSeguridadSinUuid = conn
+    .Query<ControlSeguridadItem>("SELECT * FROM ControlSeguridad WHERE Uuid IS NULL OR Uuid = ''")
+    .ToList();
+                foreach (var c in controlSeguridadSinUuid)
+                    db.AsignarUuidSiVacio("ControlSeguridad", c.Id, Guid.NewGuid().ToString());
 
                 // ── DIAGNÓSTICO ────────────────────────────────────────────────
                 var todosProductos = conn.Query<Producto>("SELECT * FROM Productos").ToList();
@@ -726,8 +751,28 @@ namespace ResidenciaMantenimiento.Services
                         FechaModificacion = p.FechaModificacion.ToString("O")
                     }).ToList(),
 
-                    Conflictos = ConflictosPendientes.ToList()
+                    Conflictos = ConflictosPendientes.ToList(),
+                    ControlSeguridad = conn.Query<ControlSeguridadItem>("SELECT * FROM ControlSeguridad")
+    .Select(c => new
+    {
+        c.Id,
+        Uuid = c.Uuid ?? "",
+        c.Habitacion,
+        c.HabTimbre,
+        c.HabBusca,
+        c.HabPila,
+        c.AseoTimbre,
+        c.AseoBusca,
+        c.AseoPila,
+        c.FechaRevision,
+        c.Usuario,
+        IsDeleted = c.IsDeleted ? 1 : 0,
+        FechaModificacion = c.FechaModificacion == default
+            ? "1970-01-01T00:00:00"
+            : c.FechaModificacion.ToString("O")
+    }).ToList(),
                 };
+
 
                 RotatingFileLogger.Instance.Info(
                     $"Enviando al móvil: Mantenimientos {data.Mantenimientos.Count}, " +
@@ -1885,6 +1930,118 @@ namespace ResidenciaMantenimiento.Services
                         catch (Exception ex)
                         {
                             RotatingFileLogger.Instance.Error($"[SYNC] Error al procesar notas: {ex.Message}");
+                            if (primeraExcepcion == null) primeraExcepcion = ex;
+                        }
+                    }
+
+                    // ===== CONTROL DE SEGURIDAD =====
+                    if (root.TryGetProperty("ControlSeguridad", out var csProp))
+                    {
+                        try
+                        {
+                            var entrantes = csProp.EnumerateArray().ToList();
+                            var actuales = db.GetConnection()
+                                .Query<ControlSeguridadItem>("SELECT * FROM ControlSeguridad")
+                                .ToList();
+
+                            if (entrantes.Count > 0)
+                            {
+                                foreach (var item in entrantes)
+                                {
+                                    try
+                                    {
+                                        string uuid = "";
+                                        if (item.TryGetProperty("Uuid", out var uProp)) uuid = uProp.GetString()?.Trim() ?? "";
+                                        else if (item.TryGetProperty("uuid", out var uProp2)) uuid = uProp2.GetString()?.Trim() ?? "";
+                                        if (string.IsNullOrWhiteSpace(uuid)) continue;
+                                        if (!Guid.TryParse(uuid, out _))
+                                        {
+                                            RotatingFileLogger.Instance.Warn(
+                                                $"[SYNC] Uuid inválido descartado en ControlSeguridad: '{uuid}'");
+                                            continue;
+                                        }
+
+                                        DateTime fechaModEntrante = DateTime.MinValue;
+                                        if (item.TryGetProperty("FechaModificacion", out var fm))
+                                            DateTime.TryParse(fm.GetString(), CultureInfo.InvariantCulture,
+                                                DateTimeStyles.RoundtripKind, out fechaModEntrante);
+                                        else if (item.TryGetProperty("fechaModificacion", out var fm2))
+                                            DateTime.TryParse(fm2.GetString(), CultureInfo.InvariantCulture,
+                                                DateTimeStyles.RoundtripKind, out fechaModEntrante);
+                                        if (fechaModEntrante == DateTime.MinValue) fechaModEntrante = DateTime.Now;
+
+                                        bool isDeleted = false;
+                                        JsonElement delEl;
+                                        if (item.TryGetProperty("IsDeleted", out delEl) || item.TryGetProperty("isDeleted", out delEl))
+                                        {
+                                            if (delEl.ValueKind == JsonValueKind.True) isDeleted = true;
+                                            else if (delEl.ValueKind == JsonValueKind.Number && delEl.GetInt32() == 1) isDeleted = true;
+                                            else if (delEl.ValueKind == JsonValueKind.String)
+                                            {
+                                                var s = delEl.GetString()?.Trim().ToLower();
+                                                isDeleted = (s == "1" || s == "true");
+                                            }
+                                        }
+
+                                        string habitacion = "";
+                                        if (item.TryGetProperty("Habitacion", out var h1)) habitacion = h1.GetString()?.Trim() ?? "";
+                                        else if (item.TryGetProperty("habitacion", out var h2)) habitacion = h2.GetString()?.Trim() ?? "";
+                                        if (string.IsNullOrWhiteSpace(habitacion)) continue;
+
+                                        var existente = actuales.FirstOrDefault(x => x.Uuid == uuid);
+                                        if (existente != null
+                                            && existente.IsDeleted
+                                            && existente.FechaModificacion >= fechaModEntrante
+                                            && !isDeleted)
+                                        {
+                                            RotatingFileLogger.Instance.Debug(
+                                                $"[SYNC] ControlSeguridad '{habitacion}' protegido (tombstone del PC más reciente)");
+                                            continue;
+                                        }
+
+                                        string LeerCampo(string pascal, string camel)
+                                        {
+                                            if (item.TryGetProperty(pascal, out var p)) return p.GetString() ?? "";
+                                            if (item.TryGetProperty(camel, out var c)) return c.GetString() ?? "";
+                                            return "";
+                                        }
+
+                                        var nuevo = new ControlSeguridadItem
+                                        {
+                                            Uuid = uuid,
+                                            Habitacion = habitacion,
+                                            HabTimbre = LeerCampo("HabTimbre", "habTimbre"),
+                                            HabBusca = LeerCampo("HabBusca", "habBusca"),
+                                            HabPila = LeerCampo("HabPila", "habPila"),
+                                            AseoTimbre = LeerCampo("AseoTimbre", "aseoTimbre"),
+                                            AseoBusca = LeerCampo("AseoBusca", "aseoBusca"),
+                                            AseoPila = LeerCampo("AseoPila", "aseoPila"),
+                                            FechaRevision = LeerCampo("FechaRevision", "fechaRevision"),
+                                            Usuario = LeerCampo("Usuario", "usuario"),
+                                            IsDeleted = isDeleted,
+                                            FechaModificacion = fechaModEntrante
+                                        };
+
+                                        db.UpsertControlSeguridad(nuevo);
+
+                                        if (isDeleted)
+                                        {
+                                            db.RegistrarBorrado(uuid, "ControlSeguridad");
+                                            RotatingFileLogger.Instance.Info(
+                                                $"[SYNC] ControlSeguridad '{habitacion}' ELIMINADO desde el móvil");
+                                        }
+                                    }
+                                    catch (Exception exItem)
+                                    {
+                                        RotatingFileLogger.Instance.Error($"[SYNC] Error ControlSeguridad individual: {exItem.Message}");
+                                        if (primeraExcepcion == null) primeraExcepcion = exItem;
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            RotatingFileLogger.Instance.Error($"[SYNC] Error ControlSeguridad: {ex.Message}");
                             if (primeraExcepcion == null) primeraExcepcion = ex;
                         }
                     }

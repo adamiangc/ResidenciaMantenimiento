@@ -270,6 +270,7 @@ CREATE TABLE IF NOT EXISTS Notas (
 );
  CREATE TABLE IF NOT EXISTS ControlSeguridad (
         Id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Uuid TEXT DEFAULT '',
         Habitacion TEXT NOT NULL,
         HabTimbre TEXT,
         HabBusca TEXT,
@@ -279,7 +280,8 @@ CREATE TABLE IF NOT EXISTS Notas (
         AseoPila TEXT,
         FechaRevision TEXT,
         Usuario TEXT,
-        IsDeleted INTEGER DEFAULT 0
+        IsDeleted INTEGER DEFAULT 0,
+        FechaModificacion TEXT
     );
 
 CREATE INDEX IF NOT EXISTS IX_Notas_Fecha ON Notas(Fecha);
@@ -505,6 +507,17 @@ CREATE INDEX IF NOT EXISTS IX_Notas_IsDeleted ON Notas(IsDeleted);
             {
                 RotatingFileLogger.Instance.Error($"[DB] Error migración Usuarios: {ex.Message}");
             }
+
+            // Migración: añadir columnas si la tabla ya existía sin ellas
+            try
+            {
+                var cols = db.Query<string>("PRAGMA table_info(ControlSeguridad)").ToList();
+                if (!cols.Contains("Uuid"))
+                    db.Execute("ALTER TABLE ControlSeguridad ADD COLUMN Uuid TEXT DEFAULT ''");
+                if (!cols.Contains("FechaModificacion"))
+                    db.Execute("ALTER TABLE ControlSeguridad ADD COLUMN FechaModificacion TEXT");
+            }
+            catch { }
         }
         #endregion
 
@@ -2043,9 +2056,16 @@ WHERE Id = @Id";
 
         public int InsertContacto(Contactos c)
         {
-            using var db = GetConnection();
-            db.Execute("INSERT INTO Contactos (Nombre, Empresa, Telefono, Email, Notas, Uuid, IsDeleted, FechaModificacion) VALUES (@Nombre, @Empresa, @Telefono, @Email, @Notas, @Uuid, @IsDeleted, @FechaModificacion)", c);
-            return db.ExecuteScalar<int>("SELECT last_insert_rowid()");
+            if (string.IsNullOrWhiteSpace(c.Uuid))
+                c.Uuid = Guid.NewGuid().ToString();
+
+            using var conn = GetConnection();
+            conn.Execute(@"
+        INSERT INTO Contactos (Uuid, Nombre, Empresa, Telefono, Email, Notas, IsDeleted, FechaModificacion)
+        VALUES (@Uuid, @Nombre, @Empresa, @Telefono, @Email, @Notas, @IsDeleted, @FechaModificacion)",
+                c);
+
+            return Convert.ToInt32(conn.ExecuteScalar("SELECT last_insert_rowid()"));
         }
 
         public void UpdateContacto(Contactos c)
@@ -2057,14 +2077,16 @@ WHERE Id = @Id";
         public void UpsertContacto(Contactos nuevo)
         {
             if (nuevo == null) return;
+
+            if (string.IsNullOrWhiteSpace(nuevo.Uuid))
+                nuevo.Uuid = Guid.NewGuid().ToString();
+
             using var db = GetConnection();
             try
             {
-                // ── BÚSQUEDA 1: por UUID ────────────────────────────────────────
                 var existente = db.QueryFirstOrDefault<Contactos>(
                     "SELECT * FROM Contactos WHERE Uuid = @Uuid", new { nuevo.Uuid });
 
-                // 🛡️ ESCUDO 1: PC tombstone + móvil vivo → NO resucitar
                 if (existente != null && existente.IsDeleted && !nuevo.IsDeleted)
                 {
                     RotatingFileLogger.Instance.Info(
@@ -2072,7 +2094,6 @@ WHERE Id = @Id";
                     return;
                 }
 
-                // ── BÚSQUEDA 2: por clave secundaria SIN filtrar IsDeleted ──────
                 if (existente == null && !string.IsNullOrWhiteSpace(nuevo.Nombre))
                 {
                     existente = db.QueryFirstOrDefault<Contactos>(@"
@@ -2084,62 +2105,105 @@ WHERE Id = @Id";
 
                     if (existente != null)
                     {
-                        // ─── CASO A: PC tombstone + móvil vivo → adoptar UUID, NO resucitar ───
+                        // CASO A: tombstone + móvil vivo
                         if (existente.IsDeleted && !nuevo.IsDeleted)
                         {
                             if (existente.Uuid != nuevo.Uuid)
                             {
-                                db.Execute("UPDATE Contactos SET Uuid = @uuid WHERE Id = @id",
-                                    new { uuid = nuevo.Uuid, id = existente.Id });
+                                var ocupado = db.QueryFirstOrDefault<int>(
+                                    "SELECT COUNT(1) FROM Contactos WHERE Uuid = @Uuid AND Id <> @Id",
+                                    new { nuevo.Uuid, existente.Id });
+                                if (ocupado == 0)
+                                    db.Execute("UPDATE Contactos SET Uuid = @uuid WHERE Id = @id",
+                                        new { uuid = nuevo.Uuid, id = existente.Id });
+                                else
+                                    RotatingFileLogger.Instance.Warn(
+                                        $"[UPSERT] Tombstone Contacto '{nuevo.Nombre}' no adoptó UUID {nuevo.Uuid}: ya está en otra fila.");
                             }
                             RotatingFileLogger.Instance.Info(
                                 $"[UPSERT] Tombstone Contacto '{nuevo.Nombre}' adoptó UUID del móvil. No se resucita.");
                             return;
                         }
 
-                        // ─── CASO B: PC activo + móvil manda BORRAR → APLICAR BORRADO ───
+                        // CASO B: activo + móvil borra
                         if (!existente.IsDeleted && nuevo.IsDeleted)
                         {
+                            if (existente.Uuid != nuevo.Uuid)
+                            {
+                                var ocupado = db.QueryFirstOrDefault<int>(
+                                    "SELECT COUNT(1) FROM Contactos WHERE Uuid = @Uuid AND Id <> @Id",
+                                    new { nuevo.Uuid, existente.Id });
+                                if (ocupado > 0)
+                                {
+                                    existente.IsDeleted = true;
+                                    existente.FechaModificacion = nuevo.FechaModificacion;
+                                    UpdateContacto(existente);
+                                    RotatingFileLogger.Instance.Warn(
+                                        $"[UPSERT] Contacto '{nuevo.Nombre}' eliminado sin adoptar UUID (colisión).");
+                                    return;
+                                }
+                            }
                             existente.Uuid = nuevo.Uuid;
                             existente.IsDeleted = true;
                             existente.FechaModificacion = nuevo.FechaModificacion;
-                            UpdateContacto(existente);   // ✅ SIN "db."
+                            UpdateContacto(existente);
                             RotatingFileLogger.Instance.Info(
                                 $"[UPSERT] Contacto '{nuevo.Nombre}' ELIMINADO desde el móvil");
                             return;
                         }
 
-                        // ─── CASO C: huérfano → adoptar UUID del móvil ───
+                        // CASO C: huérfano → adoptar UUID
                         if (existente.Uuid != nuevo.Uuid)
                         {
-                            db.Execute("UPDATE Contactos SET Uuid = @uuid, FechaModificacion = @fm WHERE Id = @id",
-                                new { uuid = nuevo.Uuid, fm = nuevo.FechaModificacion, id = existente.Id });
+                            var ocupado = db.QueryFirstOrDefault<int>(
+                                "SELECT COUNT(1) FROM Contactos WHERE Uuid = @Uuid AND Id <> @Id",
+                                new { nuevo.Uuid, existente.Id });
+                            if (ocupado == 0)
+                                db.Execute("UPDATE Contactos SET Uuid = @uuid, FechaModificacion = @fm WHERE Id = @id",
+                                    new { uuid = nuevo.Uuid, fm = nuevo.FechaModificacion, id = existente.Id });
+                            else
+                                RotatingFileLogger.Instance.Warn(
+                                    $"[UPSERT] Contacto '{nuevo.Nombre}' no adoptó UUID {nuevo.Uuid}: ya está en otra fila.");
                         }
                         return;
                     }
                 }
 
-                // ── INSERCIÓN / ACTUALIZACIÓN FINAL ─────────────────────────────
+                // INSERCIÓN / ACTUALIZACIÓN FINAL
                 if (existente == null)
                 {
-                    InsertContacto(nuevo);   // ✅ SIN "db."
+                    nuevo.Id = InsertContacto(nuevo);
                 }
                 else if (nuevo.FechaModificacion > existente.FechaModificacion
                          || nuevo.IsDeleted != existente.IsDeleted)
                 {
                     nuevo.Id = existente.Id;
-                    UpdateContacto(nuevo);   // ✅ SIN "db."
+                    UpdateContacto(nuevo);
                 }
             }
             catch (Exception ex)
             {
                 RotatingFileLogger.Instance.Error($"[DATABASE] Error en UpsertContacto: {ex.Message}");
+                throw;   // 🆕 que Sincronizar pueda hacer rollback
             }
         }
         public void DeleteContacto(int id)
         {
             using var db = GetConnection();
             db.Execute("UPDATE Contactos SET IsDeleted = 1, FechaModificacion = @fecha WHERE Id = @id", new { id, fecha = DateTime.Now });
+        }
+
+        public void RepararContactosSinUuid()
+        {
+            using var conn = GetConnection();
+            var filas = conn.Query<Contactos>(
+                "SELECT * FROM Contactos WHERE Uuid IS NULL OR TRIM(Uuid) = ''").ToList();
+
+            foreach (var c in filas)
+            {
+                c.Uuid = Guid.NewGuid().ToString();
+                conn.Execute("UPDATE Contactos SET Uuid = @Uuid WHERE Id = @Id", new { c.Uuid, c.Id });
+            }
         }
         #endregion
 
@@ -2412,47 +2476,104 @@ WHERE Id = @Id";
 
         #endregion
 
-        public List<ControlSeguridadItem> GetControlSeguridad()
+        public List<ControlSeguridadItem> GetControlSeguridad(bool incluirBorrados = false)
         {
-            using var db = GetConnection();
-            return db.Query<ControlSeguridadItem>(
-                "SELECT * FROM ControlSeguridad WHERE IsDeleted = 0 ORDER BY Habitacion")
-                .ToList();
+            using var conn = GetConnection();
+            var sql = incluirBorrados
+                ? "SELECT * FROM ControlSeguridad ORDER BY Habitacion"
+                : "SELECT * FROM ControlSeguridad WHERE IsDeleted = 0 ORDER BY Habitacion";
+            var lista = conn.Query<ControlSeguridadItem>(sql).ToList();
+            foreach (var c in lista)
+            {
+                if (string.IsNullOrWhiteSpace(c.Uuid))
+                {
+                    c.Uuid = Guid.NewGuid().ToString();
+                    conn.Execute("UPDATE ControlSeguridad SET Uuid = @Uuid WHERE Id = @Id",
+                        new { c.Uuid, c.Id });
+                }
+            }
+            return lista;
         }
 
         public void GuardarControlSeguridad(ControlSeguridadItem item)
         {
-            using var db = GetConnection();
-            var existente = db.QueryFirstOrDefault<ControlSeguridadItem>(
+            using var conn = GetConnection();
+            if (string.IsNullOrWhiteSpace(item.Uuid)) item.Uuid = Guid.NewGuid().ToString();
+            item.FechaModificacion = DateTime.Now;
+
+            var existente = conn.QueryFirstOrDefault<ControlSeguridadItem>(
                 "SELECT * FROM ControlSeguridad WHERE Habitacion = @Habitacion AND IsDeleted = 0",
                 new { item.Habitacion });
 
             if (existente != null)
             {
                 item.Id = existente.Id;
-                db.Execute(@"
+                if (string.IsNullOrWhiteSpace(item.Uuid)) item.Uuid = existente.Uuid;
+                conn.Execute(@"
             UPDATE ControlSeguridad SET
+                Uuid = @Uuid,
                 HabTimbre = @HabTimbre, HabBusca = @HabBusca, HabPila = @HabPila,
                 AseoTimbre = @AseoTimbre, AseoBusca = @AseoBusca, AseoPila = @AseoPila,
-                FechaRevision = @FechaRevision, Usuario = @Usuario
+                FechaRevision = @FechaRevision, Usuario = @Usuario,
+                FechaModificacion = @FechaModificacion
             WHERE Id = @Id", item);
             }
             else
             {
-                db.Execute(@"
+                item.FechaModificacion = DateTime.Now;
+                conn.Execute(@"
             INSERT INTO ControlSeguridad
-                (Habitacion, HabTimbre, HabBusca, HabPila,
-                 AseoTimbre, AseoBusca, AseoPila, FechaRevision, Usuario)
+                (Uuid, Habitacion, HabTimbre, HabBusca, HabPila,
+                 AseoTimbre, AseoBusca, AseoPila, FechaRevision, Usuario,
+                 IsDeleted, FechaModificacion)
             VALUES
-                (@Habitacion, @HabTimbre, @HabBusca, @HabPila,
-                 @AseoTimbre, @AseoBusca, @AseoPila, @FechaRevision, @Usuario)", item);
+                (@Uuid, @Habitacion, @HabTimbre, @HabBusca, @HabPila,
+                 @AseoTimbre, @AseoBusca, @AseoPila, @FechaRevision, @Usuario,
+                 0, @FechaModificacion)", item);
+            }
+        }
+
+        public void UpsertControlSeguridad(ControlSeguridadItem item)
+        {
+            using var conn = GetConnection();
+            var existente = conn.QueryFirstOrDefault<ControlSeguridadItem>(
+                "SELECT * FROM ControlSeguridad WHERE Uuid = @Uuid", new { item.Uuid });
+
+            if (existente != null)
+            {
+                item.Id = existente.Id;
+                item.FechaModificacion = item.FechaModificacion == default
+                    ? DateTime.Now : item.FechaModificacion;
+                conn.Execute(@"
+            UPDATE ControlSeguridad SET
+                Habitacion = @Habitacion,
+                HabTimbre = @HabTimbre, HabBusca = @HabBusca, HabPila = @HabPila,
+                AseoTimbre = @AseoTimbre, AseoBusca = @AseoBusca, AseoPila = @AseoPila,
+                FechaRevision = @FechaRevision, Usuario = @Usuario,
+                IsDeleted = @IsDeleted, FechaModificacion = @FechaModificacion
+            WHERE Uuid = @Uuid", item);
+            }
+            else
+            {
+                conn.Execute(@"
+            INSERT INTO ControlSeguridad
+                (Uuid, Habitacion, HabTimbre, HabBusca, HabPila,
+                 AseoTimbre, AseoBusca, AseoPila, FechaRevision, Usuario,
+                 IsDeleted, FechaModificacion)
+            VALUES
+                (@Uuid, @Habitacion, @HabTimbre, @HabBusca, @HabPila,
+                 @AseoTimbre, @AseoBusca, @AseoPila, @FechaRevision, @Usuario,
+                 @IsDeleted, @FechaModificacion)", item);
             }
         }
 
         public void EliminarControlSeguridad(int id)
         {
-            using var db = GetConnection();
-            db.Execute("UPDATE ControlSeguridad SET IsDeleted = 1 WHERE Id = @Id", new { Id = id });
+            using var conn = GetConnection();
+            conn.Execute(
+                "UPDATE ControlSeguridad SET IsDeleted = 1, FechaModificacion = @F " +
+                "WHERE Id = @Id",
+                new { F = DateTime.Now, Id = id });
         }
 
 

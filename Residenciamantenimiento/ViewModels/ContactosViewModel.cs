@@ -32,6 +32,7 @@ namespace ResidenciaMantenimiento.ViewModels
         [RelayCommand]
         public void CargarContactos()
         {
+            _db.RepararContactosSinUuid();
             var lista = _db.GetContactos();
             Contactos = new ObservableCollection<Contactos>(lista);
             OnPropertyChanged(nameof(ContactosFiltrados));
@@ -63,7 +64,7 @@ namespace ResidenciaMantenimiento.ViewModels
         private void AgregarContacto()
         {
             // Añadir una fila vacía a la colección local (no a la BD)
-            var nuevo = new Contactos { Nombre = "", Telefono = "" };
+            var nuevo = new Contactos { Nombre = "", Telefono = "", Uuid = Guid.NewGuid().ToString() };           
             Contactos.Add(nuevo);
             OnPropertyChanged(nameof(ContactosFiltrados));
         }
