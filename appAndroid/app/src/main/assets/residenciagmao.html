@@ -1402,6 +1402,9 @@
           >
             <i class="fas fa-clipboard-check mr-1"></i> Control PPCL
           </button>
+          <button id="tabSeguridad" class="bg-gray-200 px-5 py-2 rounded-xl font-medium">
+            <i class="fas fa-shield-alt mr-1"></i> Control Seguridad
+          </button>
           <button
             id="tabNotas"
             class="bg-gray-200 px-5 py-2 rounded-xl font-medium"
@@ -1550,6 +1553,7 @@
         id="panelUbicaciones"
         class="hidden bg-white rounded-xl shadow-lg p-4"
       ></div>
+      <div id="panelControlSeguridad" class="hidden bg-white rounded-xl shadow-lg p-4"></div>
       <div
         id="panelRecordatorios"
         class="hidden bg-white rounded-xl shadow-lg p-4"
@@ -2053,6 +2057,7 @@
       let puntosMuestreo = [];
       let datosPPCLPorMes = {}; // { ENERO: {...}, FEBRERO: {...}, ... }
       let datosPPCL = getTablasVaciasPPCL(); // objeto activo (apunta al mes actual)
+      let controlSeguridad = [];
 
       /* ═══════════════════════════════════════════════════════════
          ⚙️ CONFIGURACIÓN DE COMPROBACIÓN DE AVISOS
@@ -2776,6 +2781,9 @@
                 cambiados = true;
               }
             });
+            controlSeguridad.forEach((c) => {
+              if (!c.uuid) { c.uuid = generarUUID(); cambiados = true; }
+            });
 
             if (cambiados) {
               saveToDB("ubicaciones_db", JSON.stringify(ubicaciones));
@@ -2786,6 +2794,7 @@
               saveToDB("productos_db", JSON.stringify(productos));
               saveToDB("contactos_db", JSON.stringify(contactos));
               saveToDB("puntosMuestreo_db", JSON.stringify(puntosMuestreo));
+              saveToDB("controlSeguridad_db", JSON.stringify(controlSeguridad));
               console.log("[MIGRACIÓN] Datos antiguos bautizados con Uuid");
             }
           })();
@@ -2922,6 +2931,22 @@
                 FechaModificacion: n.fechaModificacion || ahoraISO(),
               };
             }),
+            ControlSeguridad: controlSeguridad.map((c) => ({
+              Uuid: c.uuid || "",
+              Habitacion: String(c.habitacion || ""),
+              HabTimbre: c.habTimbre || "",
+              HabBusca: c.habBusca || "",
+              HabPila: c.habPila || "",
+              AseoTimbre: c.aseoTimbre || "",
+              AseoBusca: c.aseoBusca || "",
+              AseoPila: c.aseoPila || "",
+              FechaRevision: c.fechaRevision || "",
+              Usuario: c.usuario || "",
+              IsDeleted:
+                      (c.isDeleted === true || c.isDeleted === 1 || c.isDeleted === "1" ||
+                              c.IsDeleted === true || c.IsDeleted === 1 || c.IsDeleted === "1") ? 1 : 0,
+              FechaModificacion: c.fechaModificacion || c.FechaModificacion || ahoraISO(),
+            })),
             Productos: productos.map((p) => ({
               Uuid: p.uuid || "",
               Codigo: p.codigo || p.Codigo || "",
@@ -3520,6 +3545,60 @@
               );
               saveToDB("puntosMuestreo_db", JSON.stringify(puntosMuestreo));
             }
+            // ---------- ControlSeguridad (merge con resolución Uuid) ----------
+            if (datosPC.ControlSeguridad) {
+              const listaEntrante = normalizar(datosPC.ControlSeguridad);
+              const mapaLocales = new Map(controlSeguridad.map((c) => [c.uuid, c]));
+
+              listaEntrante.forEach((item) => {
+                const uuidSeguro = item.Uuid || item.uuid || "";
+                if (!uuidSeguro) return;
+
+                const fechaModPC = item.FechaModificacion || item.fechaModificacion || null;
+                const rawDel = item.IsDeleted !== undefined ? item.IsDeleted : item.isDeleted;
+                const borradoPC =
+                        rawDel === true || rawDel === 1 || rawDel === "1" || rawDel === "true";
+
+                if (borradoPC) {
+                  mapaLocales.delete(uuidSeguro);
+                  return;
+                }
+
+                const objetoMapeado = {
+                  id: item.Id !== undefined ? item.Id : item.id,
+                  uuid: uuidSeguro,
+                  habitacion: String(item.Habitacion || item.habitacion || ""),
+                  habTimbre: item.HabTimbre || item.habTimbre || "",
+                  habBusca: item.HabBusca || item.habBusca || "",
+                  habPila: item.HabPila || item.habPila || "",
+                  aseoTimbre: item.AseoTimbre || item.aseoTimbre || "",
+                  aseoBusca: item.AseoBusca || item.aseoBusca || "",
+                  aseoPila: item.AseoPila || item.aseoPila || "",
+                  fechaRevision: item.FechaRevision || item.fechaRevision || "",
+                  usuario: item.Usuario || item.usuario || "",
+                  isDeleted: false,
+                  IsDeleted: 0,
+                  fechaModificacion: fechaModPC || ahoraISO(),
+                };
+
+                const localExistente = mapaLocales.get(uuidSeguro);
+                if (!localExistente) {
+                  mapaLocales.set(uuidSeguro, objetoMapeado);
+                  return;
+                }
+
+                const tPC = parseFechaLocal(fechaModPC);
+                const tLocal = parseFechaLocal(localExistente.fechaModificacion);
+                if (tPC >= tLocal) {
+                  mapaLocales.set(uuidSeguro, objetoMapeado);
+                }
+              });
+
+              controlSeguridad = Array.from(mapaLocales.values()).filter(
+                      (c) => !(c.isDeleted === true || c.isDeleted === 1),
+              );
+              saveToDB("controlSeguridad_db", JSON.stringify(controlSeguridad));
+            }
 
             // PURGA DE REGISTROS ANTIGUOS (30 DÍAS)
             const limiteDias = 30;
@@ -3548,6 +3627,9 @@
             );
             puntosMuestreo = puntosMuestreo.filter(
               (x) => !(esEliminado(x) && isOld(x.fechaModificacion)),
+            );
+            controlSeguridad = controlSeguridad.filter(
+                    (x) => !(esEliminado(x) && isOld(x.fechaModificacion)),
             );
 
             guardarTodo(true);
@@ -3604,6 +3686,7 @@
           }
         }
       }
+
       /* 🆕 #E · Autoguardado silencioso de PPCL (debounce 2 s) */
       function marcarCambioPPCL() {
         hayCambiosSinGuardar = true;
@@ -3664,6 +3747,7 @@
           saveToDB("contactos_db", JSON.stringify(contactos)),
           saveToDB("productos_db", JSON.stringify(productos)),
           saveToDB("puntosMuestreo_db", JSON.stringify(puntosMuestreo)),
+          saveToDB("controlSeguridad_db", JSON.stringify(controlSeguridad)),
         ];
 
         Promise.all(promesasGuardado)
@@ -3839,10 +3923,12 @@
         if (btnAceptar) {
           btnAceptar.textContent = textoAceptar;
           btnAceptar.style.background = colorAceptar;
+          btnAceptar.onclick = () => cerrarDialogo(true);   // 🆕
         }
         if (btnCancelar) {
           btnCancelar.textContent = textoCancelar;
           btnCancelar.style.display = mostrarCancelar ? "" : "none";
+          btnCancelar.onclick = () => cerrarDialogo(false); // 🆕
         }
 
         if (input && zonaInput && inputEl) {
@@ -4291,7 +4377,8 @@
             "· Productos\n" +
             "· Puntos de muestreo\n" +
             "· Notas\n" +
-            "· Datos PPCL\n\n" +
+            "· Datos PPCL\n" +
+                ". Datos control seguridad \n\n"+
             "Esta acción NO se puede deshacer.",
           {
             icono: "⚠️",
@@ -4313,6 +4400,7 @@
         notas = [];
         datosPPCL = getTablasVaciasPPCL();
         datosPPCLPorMes = {};
+        controlSeguridad = [];
 
         guardarTodo();
         actualizarContadores();
@@ -7857,83 +7945,117 @@
         }
       }
       // ========== CONTACTOS ==========
+      // ========== CONTACTOS ==========
       function renderContactos() {
-        let html = `<div class="flex justify-between items-center mb-3 flex-wrap gap-2"><h2 class="text-xl font-semibold"><i class="fas fa-address-book mr-2"></i>Agenda de contactos</h2>
-                <div class="flex gap-2 flex-wrap">
-                    <button onclick="imprimirContactos()" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded-xl text-sm">
-                        <i class="fas fa-print"></i> Imprimir / PDF
-                    </button>
-                    <button id="btnNuevoContacto" class="bg-indigo-600 text-white px-3 py-1 rounded-xl text-sm">
-                        <i class="fas fa-plus"></i> Nuevo contacto
-                    </button>
-                </div>
-            </div>
-                       <div class="mb-3"><input type="text" id="buscarContacto" placeholder="🔍 Buscar por nombre, empresa o teléfono..." class="border rounded-lg p-2 w-full md:w-64"></div>
-                              <div style="max-height: 50vh; overflow-y: auto;" class="overflow-x-auto"><table class="min-w-full border"><thead class="bg-gray-100"><tr><th>Nombre</th><th>Empresa</th><th>Teléfono</th><th>Email</th><th>Acciones</th></tr></thead><tbody>`;
-        let busqueda =
-          document.getElementById("buscarContacto")?.value.toLowerCase() || "";
-        contactos
-          .filter((c) => !esEliminado(c))
-          .filter(
-            (c) =>
-              (c.nombre || "").toLowerCase().includes(busqueda) ||
-              (c.empresa || "").toLowerCase().includes(busqueda) ||
-              (c.telefono || "").toLowerCase().includes(busqueda),
-          )
-          .forEach((c) => {
-            html += `<tr class="border-b"><td class="p-2 font-medium">${escapeHtml(c.nombre)}</td><td class="p-2">${escapeHtml(c.empresa || "-")}</td><td class="p-2"><a href="tel:${escapeHtml(c.telefono)}" class="text-blue-600">${escapeHtml(c.telefono)}</a></td><td class="p-2"><a href="mailto:${escapeHtml(c.email)}" class="text-blue-600">${escapeHtml(c.email || "-")}</a></td>
-                                <td class="p-2"><button class="verContacto text-blue-600 mr-1" data-id="${c.id}"><i class="fas fa-eye"></i></button><button class="editarContacto text-yellow-600 mr-1" data-id="${c.id}"><i class="fas fa-edit"></i></button><button class="eliminarContacto text-red-600" data-id="${c.id}"><i class="fas fa-trash-alt"></i></button></td></tr>`;
-          });
-        if (contactos.filter((c) => !esEliminado(c)).length === 0)
-          html += `<tr><td colspan="5" class="text-center p-4">No hay contactos guardados</td></tr>`;
+        // Guardar estado del buscador antes de re-renderizar
+        const inputPrevio = document.getElementById("buscarContacto");
+        const valorBusqueda = inputPrevio ? inputPrevio.value : "";
+        const teniaFoco = inputPrevio && document.activeElement === inputPrevio;
+        const posCursor = teniaFoco ? inputPrevio.selectionStart : null;
+
+        let html = `<div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+      <h2 class="text-xl font-semibold"><i class="fas fa-address-book mr-2"></i>Agenda de contactos</h2>
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="imprimirContactos()" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded-xl text-sm">
+          <i class="fas fa-print"></i> Imprimir / PDF
+        </button>
+        <button id="btnNuevoContacto" class="bg-indigo-600 text-white px-3 py-1 rounded-xl text-sm">
+          <i class="fas fa-plus"></i> Nuevo contacto
+        </button>
+      </div>
+    </div>
+    <div class="mb-3">
+      <input type="text" id="buscarContacto" value="${escapeHtml(valorBusqueda)}"
+             placeholder="🔍 Buscar por nombre, empresa o teléfono..."
+             class="border rounded-lg p-2 w-full md:w-64">
+    </div>
+    <div style="max-height: 50vh; overflow-y: auto;" class="overflow-x-auto">
+      <table class="min-w-full border">
+        <thead class="bg-gray-100">
+          <tr>
+            <th>Nombre</th><th>Empresa</th><th>Teléfono</th><th>Email</th><th>Notas</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+        const busqueda = valorBusqueda.toLowerCase();
+        const filtrados = contactos
+                .filter((c) => !esEliminado(c))
+                .filter(
+                        (c) =>
+                                (c.nombre || "").toLowerCase().includes(busqueda) ||
+                                (c.empresa || "").toLowerCase().includes(busqueda) ||
+                                (c.telefono || "").toLowerCase().includes(busqueda),
+                );
+
+        filtrados.forEach((c) => {
+          html += `<tr class="border-b">
+      <td class="p-2 font-medium">${escapeHtml(c.nombre)}</td>
+      <td class="p-2">${escapeHtml(c.empresa || "-")}</td>
+      <td class="p-2"><a href="tel:${escapeHtml(c.telefono)}" class="text-blue-600">${escapeHtml(c.telefono)}</a></td>
+      <td class="p-2"><a href="mailto:${escapeHtml(c.email)}" class="text-blue-600">${escapeHtml(c.email || "-")}</a></td>
+      <td class="p-2">${escapeHtml(c.notas || "-")}</td>
+      <td class="p-2">
+        <button class="verContacto text-blue-600 mr-1" data-id="${c.id}"><i class="fas fa-eye"></i></button>
+        <button class="editarContacto text-yellow-600 mr-1" data-id="${c.id}"><i class="fas fa-edit"></i></button>
+        <button class="eliminarContacto text-red-600" data-id="${c.id}"><i class="fas fa-trash-alt"></i></button>
+      </td>
+    </tr>`;
+        });
+
+        if (filtrados.length === 0) {
+          html += `<tr><td colspan="6" class="text-center p-4">No hay contactos guardados</td></tr>`;
+        }
+
         html += `</tbody></table></div>`;
+
         document.getElementById("panelContactos").innerHTML = html;
-        document
-          .getElementById("buscarContacto")
-          ?.addEventListener("input", renderContactos);
-        document.getElementById("btnNuevoContacto").onclick = () =>
-          mostrarModalContacto();
-        document
-          .querySelectorAll(".editarContacto")
-          .forEach(
-            (btn) =>
-              (btn.onclick = () =>
-                mostrarModalContacto(parseInt(btn.dataset.id))),
-          );
+
+        // Enlazar eventos
+        document.getElementById("buscarContacto")?.addEventListener("input", renderContactos);
+
+        const btnNuevo = document.getElementById("btnNuevoContacto");
+        if (btnNuevo) btnNuevo.onclick = () => mostrarModalContacto();
+
+        document.querySelectorAll(".editarContacto").forEach((btn) => {
+          btn.onclick = () => mostrarModalContacto(parseInt(btn.dataset.id));
+        });
+
         document.querySelectorAll(".eliminarContacto").forEach((btn) => {
           btn.onclick = async () => {
             const id = parseInt(btn.dataset.id);
             const ok = await confirmar(
-              "Eliminar contacto",
-              "¿Marcar este contacto como eliminado? Se sincronizará con el PC.",
-              {
-                icono: "🗑️",
-                textoAceptar: "Eliminar",
-                colorAceptar: "#dc2626",
-                colorHeader:
-                  "linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%)",
-              },
+                    "Eliminar contacto",
+                    "¿Marcar este contacto como eliminado? Se sincronizará con el PC.",
+                    {
+                      icono: "🗑️",
+                      textoAceptar: "Eliminar",
+                      colorAceptar: "#dc2626",
+                      colorHeader: "linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%)",
+                    },
             );
             if (!ok) return;
             const c = contactos.find((x) => x.id === id);
             if (!c) return;
-            marcarEliminado(
-              c,
-              contactos,
-              "contactos_db",
-              renderContactos,
-              "Contacto",
-            );
+            marcarEliminado(c, contactos, "contactos_db", renderContactos, "Contacto");
           };
         });
-        document
-          .querySelectorAll(".verContacto")
-          .forEach(
-            (btn) =>
-              (btn.onclick = () => verContacto(parseInt(btn.dataset.id))),
-          );
-      }
 
+        document.querySelectorAll(".verContacto").forEach((btn) => {
+          btn.onclick = () => verContacto(parseInt(btn.dataset.id));
+        });
+
+        // Restaurar foco y cursor si el usuario estaba escribiendo en el buscador
+        if (teniaFoco) {
+          const inputNuevo = document.getElementById("buscarContacto");
+          if (inputNuevo) {
+            inputNuevo.focus();
+            if (posCursor !== null) {
+              try { inputNuevo.setSelectionRange(posCursor, posCursor); } catch (_) {}
+            }
+          }
+        }
+      }
       function mostrarModalContacto(editId = null) {
         let contacto = editId ? contactos.find((c) => c.id === editId) : null;
         let contenido = `<input type="hidden" id="editIdContacto" value="${editId || ""}"><div class="mb-3"><label class="font-bold">Nombre *</label><input type="text" id="formNombreContacto" class="w-full border rounded p-2" value="${escapeHtml(contacto?.nombre || "")}" placeholder="Nombre completo"></div><div class="mb-3"><label class="font-bold">Empresa</label><input type="text" id="formEmpresa" class="w-full border rounded p-2" value="${escapeHtml(contacto?.empresa || "")}" placeholder="Nombre de la empresa"></div><div class="grid grid-cols-2 gap-2 mb-3"><div><label class="font-bold">Teléfono *</label><input type="tel" id="formTelefono" class="w-full border rounded p-2" value="${escapeHtml(contacto?.telefono || "")}" placeholder="Ej: 600123456"></div><div><label class="font-bold">Email</label><input type="email" id="formEmail" class="w-full border rounded p-2" value="${escapeHtml(contacto?.email || "")}" placeholder="correo@ejemplo.com"></div></div><div class="mb-3"><label class="font-bold">Notas</label><textarea id="formNotas" rows="2" class="w-full border rounded p-2" placeholder="Información adicional...">${escapeHtml(contacto?.notas || "")}</textarea></div>`;
@@ -8453,6 +8575,7 @@
           "panelProductos",
           "panelPPCL",
           "panelNotas",
+          "panelControlSeguridad", // 🆕
         ];
         paneles.forEach((id) => {
           const el = document.getElementById(id);
@@ -8465,29 +8588,29 @@
           renderDashboardInicio();
         } else if (pestañaActiva === "mant") {
           document
-            .getElementById("panelMantenimientos")
-            .classList.remove("hidden");
+                  .getElementById("panelMantenimientos")
+                  .classList.remove("hidden");
           renderMantenimientos();
         } else if (pestañaActiva === "inv") {
           document.getElementById("panelInventario").classList.remove("hidden");
           renderInventario();
         } else if (pestañaActiva === "ubic") {
           document
-            .getElementById("panelUbicaciones")
-            .classList.remove("hidden");
+                  .getElementById("panelUbicaciones")
+                  .classList.remove("hidden");
           renderUbicaciones();
         } else if (pestañaActiva === "record") {
           document
-            .getElementById("panelRecordatorios")
-            .classList.remove("hidden");
+                  .getElementById("panelRecordatorios")
+                  .classList.remove("hidden");
           renderRecordatorios();
         } else if (pestañaActiva === "cal") {
           document.getElementById("panelCalendario").classList.remove("hidden");
           renderCalendario();
         } else if (pestañaActiva === "est") {
           document
-            .getElementById("panelEstadisticas")
-            .classList.remove("hidden");
+                  .getElementById("panelEstadisticas")
+                  .classList.remove("hidden");
           renderEstadisticas();
         } else if (pestañaActiva === "ppcl") {
           document.getElementById("panelPPCL").classList.remove("hidden");
@@ -8501,11 +8624,15 @@
         } else if (pestañaActiva === "notas") {
           document.getElementById("panelNotas").classList.remove("hidden");
           renderNotas();
+        } else if (pestañaActiva === "seguridad") { // 🆕
+          document
+                  .getElementById("panelControlSeguridad")
+                  .classList.remove("hidden");
+          renderControlSeguridad();
         }
 
         setTimeout(hacerTablasResponsivas, 50);
       }
-
       /* ═══════════════════════════════════════════════════════════
    🆕 NAVEGACIÓN A MANTENIMIENTOS DESDE NOTIFICACIÓN NATIVA
    (necesaria para que handleNotificationIntent de MainActivity
@@ -8724,6 +8851,7 @@
           tabProductos: "productos",
           tabPpcl: "ppcl",
           tabNotas: "notas",
+          tabSeguridad : "seguridad",
         };
         Object.entries(tabs).forEach(([id, clave]) => {
           const el = document.getElementById(id);
@@ -8899,6 +9027,7 @@
           productos,
           puntosMuestreo,
           notas,
+          controlSeguridad,
           version: "1.1",
           fecha: new Date().toISOString(),
         };
@@ -8927,7 +9056,8 @@
               !backup.recordatorios ||
               !backup.datosPPCL ||
               !backup.contactos ||
-              !backup.productos
+              !backup.productos ||
+                    !backup.controlSeguridad
             ) {
               throw new Error("Formato inválido");
             }
@@ -8978,6 +9108,7 @@
             datosPPCL = backup.datosPPCL;
             contactos = backup.contactos || [];
             productos = backup.productos || [];
+            controlSeguridad = backup.controlSeguridad || [];
 
             // ── Restaurar campos opcionales SOLO si vienen en el backup ──
             // (así un backup antiguo NO borra tus notas ni tus puntos actuales)
@@ -8997,6 +9128,7 @@
               contactos,
               productos,
               notas,
+                    controlSeguridad,
             ].forEach((arr) => {
               if (!Array.isArray(arr)) return;
               arr.forEach((item) => {
@@ -9033,6 +9165,7 @@
         // let ppcl = await loadFromDB("datosPPCL_db");
         let pm = await loadFromDB("puntosMuestreo_db");
         let nt = await loadFromDB("notas_db");
+        let cs= await  loadFromDB("controlSeguridad_db");
 
         // MIGRACIÓN DESDE LOCALSTORAGE SI INDEXEDDB ESTÁ VACÍO
         // if (!u && !m && !ppcl)
@@ -9045,11 +9178,18 @@
           prod = localStorage.getItem("productos_db");
           //ppcl = localStorage.getItem("datosPPCL_db");
           pm = localStorage.getItem("puntosMuestreo_db");
+          cs = localStorage.getItem("controlSeguridad_db");   // 🆕
         }
 
         if (pm) puntosMuestreo = typeof pm === "string" ? JSON.parse(pm) : pm;
         puntosMuestreo.forEach((p) => {
           if (!p.uuid) p.uuid = generarUUID();
+        });
+        // 🆕 Control de Seguridad
+        if (cs) controlSeguridad = typeof cs === "string" ? JSON.parse(cs) : cs;
+        if (!Array.isArray(controlSeguridad)) controlSeguridad = [];
+        controlSeguridad.forEach((c) => {
+          if (!c.uuid) c.uuid = generarUUID();
         });
         if (u) ubicaciones = typeof u === "string" ? JSON.parse(u) : u;
         if (m) mantenimientos = typeof m === "string" ? JSON.parse(m) : m;
@@ -9100,11 +9240,13 @@
           repuestos,
           contactos,
           productos,
+          controlSeguridad,
         ].forEach((arr) => {
           arr.forEach((item) => {
             if (!item.uuid) item.uuid = generarUUID();
           });
         });
+        saveToDB("controlSeguridad_db", JSON.stringify(controlSeguridad));   // 🆕
 
         guardarTodo(true);
         datosSucios = false;
@@ -11591,8 +11733,7 @@
         }, esperaInicialMs);
       }
 
-      // Espera a que el modal `idModal` se cierre (o `safetyCierreMs` de safety)
-      // Espera a que el modal `idModal` se cierre (o `safetyCierreMs` de safety)
+       // Espera a que el modal `idModal` se cierre (o `safetyCierreMs` de safety)
       // 🆕 FIX: callback se ejecuta SOLO UNA VEZ, y el safety se cancela al cerrar
       function _esperarCierreModal(idModal, callback) {
         const el = document.getElementById(idModal);
@@ -11814,9 +11955,9 @@
         iniciarTimerAvisos();
       }
       /* ═══════════════════════════════════════════════════════════
-   🔕 HORARIO DE SILENCIO (JS)
+  🔕 HORARIO DE SILENCIO (JS)
    Lee la configuración guardada por guardarConfiguracionMovil():
-     - silenciar_activo : "1" | "0"
+      - silenciar_activo : "1" | "0"
      - silenciar_desde  : "HH:mm"  (ej. "22:00")
      - silenciar_hasta  : "HH:mm"  (ej. "08:00")
    Devuelve true si AHORA estamos dentro del horario de silencio.
@@ -14656,6 +14797,256 @@
           console.warn("[CONFIG] Error aplicando configuración:", e);
         }
       }
+
+
+      /* ═══════════════════════════════════════════════════════════
+   🛡️ CONTROL DE SEGURIDAD · constantes y helpers
+   ═══════════════════════════════════════════════════════════ */
+      const CS_OPC_TIMBRE = ["Funciona", "No funciona"];
+      const CS_OPC_BUSCA  = ["Llega señal", "No llega"];
+      const CS_OPC_PILA   = ["Cambiar", "No cambiar"];
+
+      function csHabitaciones() {
+        // Leer de la tabla Ubicaciones ya cargada en el array global
+        const activas = (ubicaciones || []).filter((u) => !esEliminado(u));
+
+        const norm = (s) =>
+                String(s || "")
+                        .trim()
+                        .toLowerCase()
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, ""); // quita tildes
+
+        // 1) Preferir las de tipo "Habitación"
+        let habitaciones = activas
+                .filter((u) => norm(u.tipo || u.Tipo) === "habitacion")
+                .map((u) => String(u.nombre || u.Nombre || "").trim())
+                .filter((n) => n);
+
+        // 2) Fallback: si no hay de tipo Habitación, mostrar todas las activas
+        if (habitaciones.length === 0) {
+          habitaciones = activas
+                  .map((u) => String(u.nombre || u.Nombre || "").trim())
+                  .filter((n) => n);
+        }
+
+        // Únicos y orden natural (101, 102, …, 201, …)
+        return [...new Set(habitaciones)].sort((a, b) =>
+                a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+        );
+      }
+
+      function csUsuarioActual() {
+        const el = document.getElementById("nombreUsuarioHeader");
+        return (el && el.innerText ? el.innerText : "").trim();
+      }
+
+      function csChip(valor, malos) {
+        if (!valor)
+          return `<span class="ppcl-estado" style="background:#e5e7eb;color:#374151">—</span>`;
+        const v = escapeHtml(valor);
+        if (malos.includes(valor))
+          return `<span class="ppcl-estado estado-inc">${v}</span>`;
+        if (valor === "Cambiar")
+          return `<span class="ppcl-estado" style="background:#fef3c7;color:#92400e">${v}</span>`;
+        return `<span class="ppcl-estado estado-ok">${v}</span>`;
+      }
+
+      function renderControlSeguridad() {
+        const panel = document.getElementById("panelControlSeguridad");
+        if (!panel) return;
+
+        const activos = controlSeguridad
+                .filter((x) => !esEliminado(x))
+                .sort((a, b) => String(a.habitacion).localeCompare(String(b.habitacion), undefined, { numeric: true }));
+
+        let html = `
+    <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+      <h2 class="font-bold text-base flex items-center gap-2">
+        <i class="fas fa-shield-alt text-blue-700"></i> Control de Seguridad
+      </h2>
+      <button onclick="abrirFormControlSeguridad()"
+              class="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold">
+        <i class="fas fa-plus"></i> Añadir
+      </button>
+    </div>`;
+
+        if (activos.length === 0) {
+          html += `<div class="text-center text-gray-500 py-8">No hay comprobaciones registradas.</div>`;
+        } else {
+          activos.forEach((c) => {
+            html += `
+        <div class="border rounded-xl p-3 mb-3 bg-white shadow-sm">
+          <div class="flex justify-between items-center mb-1">
+            <div class="font-bold text-lg">Hab. ${escapeHtml(String(c.habitacion))}</div>
+            <div class="flex gap-2">
+              <button onclick="abrirFormControlSeguridad('${c.uuid}')"
+                      style="background:#FEF3C7;color:#92400E;padding:6px 10px;border-radius:6px;border:none;font-weight:600;font-size:11px;cursor:pointer;">
+                Editar
+              </button>
+              <button onclick="eliminarControlSeguridad('${c.uuid}')"
+                      style="background:#FEE2E2;color:#DC2626;padding:6px 10px;border-radius:6px;border:none;font-weight:600;font-size:11px;cursor:pointer;">
+                Borrar
+              </button>
+            </div>
+          </div>
+          <div class="text-[11px] text-gray-500 mb-2">
+            ${c.fechaRevision ? escapeHtml(c.fechaRevision) : ""}${c.usuario ? " · " + escapeHtml(c.usuario) : ""}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-blue-700 mb-1">Habitación</div>
+              <div class="text-xs">Timbre: ${csChip(c.habTimbre, ["No funciona"])}</div>
+              <div class="text-xs">Busca: ${csChip(c.habBusca, ["No llega"])}</div>
+              <div class="text-xs">Pila: ${csChip(c.habPila, ["No cambiar"])}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase text-blue-700 mb-1">Aseo</div>
+              <div class="text-xs">Timbre: ${csChip(c.aseoTimbre, ["No funciona"])}</div>
+              <div class="text-xs">Busca: ${csChip(c.aseoBusca, ["No llega"])}</div>
+              <div class="text-xs">Pila: ${csChip(c.aseoPila, ["No cambiar"])}</div>
+            </div>
+          </div>
+        </div>`;
+          });
+        }
+
+        panel.innerHTML = html;
+      }
+
+      function abrirFormControlSeguridad(uuidEditar) {
+        const esEdicion = !!uuidEditar;
+        const item = esEdicion ? controlSeguridad.find((x) => x.uuid === uuidEditar) : null;
+        if (esEdicion && !item) return;
+
+        const h = item ? String(item.habitacion) : "";
+        const opts = (lista, sel) =>
+                lista.map((v) => `<option value="${v}" ${v === sel ? "selected" : ""}>${v}</option>`).join("");
+
+        const habLista = csHabitaciones();
+        if (esEdicion && h && !habLista.includes(h)) {
+          habLista.push(h);
+          habLista.sort((a, b) =>
+                  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+          );
+        }
+        const habOptions =
+                habLista.length === 0
+                        ? `<option value="">-- No hay ubicaciones --</option>`
+                        : habLista
+                                .map(
+                                        (n) =>
+                                                `<option value="${escapeHtml(n)}" ${n === h ? "selected" : ""}>${escapeHtml(n)}</option>`,
+                                )
+                                .join("");
+
+        const html = `
+    <div class="mb-3">
+      <label class="font-bold text-sm">Habitación</label>
+      <select id="csHabitacion" class="w-full border rounded p-2" ${esEdicion ? "disabled" : ""}>
+        ${habOptions}
+      </select>
+    </div>
+
+    <div class="mb-3">
+      <div class="font-bold text-sm text-blue-700 mb-1">HABITACIÓN</div>
+      <label class="text-xs">Timbre</label>
+      <select id="csHabTimbre" class="w-full border rounded p-2 mb-1">${opts(CS_OPC_TIMBRE, item?.habTimbre || "Funciona")}</select>
+      <label class="text-xs">Busca</label>
+      <select id="csHabBusca" class="w-full border rounded p-2 mb-1">${opts(CS_OPC_BUSCA, item?.habBusca || "Llega señal")}</select>
+      <label class="text-xs">Pila</label>
+      <select id="csHabPila" class="w-full border rounded p-2">${opts(CS_OPC_PILA, item?.habPila || "No cambiar")}</select>
+    </div>
+
+    <div class="mb-3">
+      <div class="font-bold text-sm text-blue-700 mb-1">ASEO</div>
+      <label class="text-xs">Timbre</label>
+      <select id="csAseoTimbre" class="w-full border rounded p-2 mb-1">${opts(CS_OPC_TIMBRE, item?.aseoTimbre || "Funciona")}</select>
+      <label class="text-xs">Busca</label>
+      <select id="csAseoBusca" class="w-full border rounded p-2 mb-1">${opts(CS_OPC_BUSCA, item?.aseoBusca || "Llega señal")}</select>
+      <label class="text-xs">Pila</label>
+      <select id="csAseoPila" class="w-full border rounded p-2">${opts(CS_OPC_PILA, item?.aseoPila || "No cambiar")}</select>
+    </div>
+  `;
+
+        abrirModal(esEdicion ? "✏️ Editar comprobación" : "➕ Nueva comprobación", html,
+                () => guardarFormControlSeguridad(uuidEditar || null));
+      }
+
+      function guardarFormControlSeguridad(uuidEditar) {
+        let habitacion = "";
+        if (uuidEditar) {
+          const original = controlSeguridad.find((x) => x.uuid === uuidEditar);
+          if (original) habitacion = original.habitacion;
+        } else {
+          const sel = document.getElementById("csHabitacion");
+          habitacion = sel ? sel.value : "";
+        }
+
+        if (!habitacion) { showToast("Selecciona una habitación", "error"); return false; }
+
+        const datos = {
+          habitacion: habitacion,
+          habTimbre: document.getElementById("csHabTimbre").value,
+          habBusca: document.getElementById("csHabBusca").value,
+          habPila: document.getElementById("csHabPila").value,
+          aseoTimbre: document.getElementById("csAseoTimbre").value,
+          aseoBusca: document.getElementById("csAseoBusca").value,
+          aseoPila: document.getElementById("csAseoPila").value,
+          fechaRevision: ahoraISO(),
+          usuario: csUsuarioActual(),
+        };
+
+        if (uuidEditar) {
+          const item = controlSeguridad.find((x) => x.uuid === uuidEditar);
+          if (!item) return false;
+          Object.assign(item, datos);
+          item.fechaModificacion = ahoraISO();
+          item.FechaModificacion = item.fechaModificacion;
+          showToast("Comprobación guardada", "success");
+        } else {
+          // Upsert por habitación (si ya existe una activa con esa habitación, se actualiza)
+          const existente = controlSeguridad.find((x) => !esEliminado(x) && String(x.habitacion) === String(habitacion));
+          if (existente) {
+            Object.assign(existente, datos);
+            existente.fechaModificacion = ahoraISO();
+            existente.FechaModificacion = existente.fechaModificacion;
+            showToast("Comprobación actualizada", "success");
+          } else {
+            const idsMobile = controlSeguridad.map((x) => x.id || 0).filter((id) => id >= 900000 && id < 2000000000);
+            const nid = idsMobile.length ? Math.max(...idsMobile) + 1 : 900001;
+            const ahora = ahoraISO();
+            controlSeguridad.push({
+              id: nid,
+              uuid: generarUUID(),
+              ...datos,
+              isDeleted: false,
+              IsDeleted: 0,
+              fechaModificacion: ahora,
+              FechaModificacion: ahora,
+            });
+            showToast("Comprobación añadida", "success");
+          }
+        }
+
+        datosSucios = true;
+        actualizarIndicadorPendientes();
+        saveToDB("controlSeguridad_db", JSON.stringify(controlSeguridad));
+        guardarTodo();
+        renderControlSeguridad();
+        return true;
+      }
+
+      function eliminarControlSeguridad(uuid) {
+        const item = controlSeguridad.find((x) => x.uuid === uuid);
+        if (!item) return;
+        if (!confirm(`¿Eliminar la comprobación de la habitación ${item.habitacion}?`)) return;
+
+        marcarEliminado(item, controlSeguridad, "controlSeguridad_db", null, "Comprobación");
+        renderControlSeguridad();
+      }
+
+
     </script>
     <button
       id="btnDebug"

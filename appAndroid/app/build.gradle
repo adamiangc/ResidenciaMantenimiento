@@ -4,13 +4,13 @@ plugins {
 
 android {
     namespace 'com.example.residencia'
-    compileSdk 34
+    compileSdk 36
     buildToolsVersion "36.0.0"
 
     defaultConfig {
         applicationId "com.example.residencia"
         minSdkVersion 26
-        targetSdkVersion 34
+        targetSdkVersion 36
         versionCode 7
         versionName "1.7"
 
