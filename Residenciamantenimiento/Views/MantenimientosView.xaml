@@ -242,10 +242,24 @@
                             <DataTrigger Binding="{Binding Urgente}" Value="1">
                                 <Setter Property="Background" Value="#FFF1F2"/>
                             </DataTrigger>
+
                             <DataTrigger Binding="{Binding Estado}" Value="Finalizado">
                                 <Setter Property="Opacity" Value="0.6"/>
                                 <Setter Property="Background" Value="Transparent"/>
                             </DataTrigger>
+
+                            <!-- 🆕 Finalizado desde Móvil (sobrescribe el Transparent anterior) -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Estado}" Value="Finalizado"/>
+                                    <Condition Binding="{Binding FinalizadoDesde}" Value="Movil"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Background" Value="#DCFCE7"/>
+                                <!-- Verde suave Tailwind -->
+                                <Setter Property="Opacity" Value="0.85"/>
+                                <!-- Opcional: un poco más legible que 0.6 -->
+                            </MultiDataTrigger>
+
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding Urgente}" Value="1"/>
@@ -253,15 +267,18 @@
                                 </MultiDataTrigger.Conditions>
                                 <Setter Property="Background" Value="#FFE4E6"/>
                             </MultiDataTrigger>
+
                             <!-- 🆕 Selección: va al final y gana a los anteriores -->
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter Property="Background" Value="#3B82F6"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </Style.Triggers>
+
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
+                    <!-- Columna Estado -->
                     <!-- Columna Estado -->
                     <DataGridTemplateColumn Header="Estado" Width="auto">
                         <DataGridTemplateColumn.CellTemplate>
@@ -269,6 +286,30 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding EstadoMostrar}"
                            VerticalAlignment="Center"/>
+
+                                    <!-- 🆕 Icono visible solo si se finalizó desde móvil -->
+                                    <materialDesign:PackIcon Kind="CellphoneCheck" 
+                                         Width="16" Height="16"
+                                         Foreground="#15803D"
+                                         VerticalAlignment="Center"
+                                         Margin="6,0,0,0"
+                                         ToolTip="Finalizado desde la app móvil">
+                                        <materialDesign:PackIcon.Style>
+                                            <Style TargetType="materialDesign:PackIcon">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Estado}" Value="Finalizado"/>
+                                                            <Condition Binding="{Binding FinalizadoDesde}" Value="Movil"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </materialDesign:PackIcon.Style>
+                                    </materialDesign:PackIcon>
+
                                     <TextBlock Text="{Binding PausadoHastaTexto}"
                            Foreground="#F59E0B"
                            FontWeight="SemiBold"
@@ -278,6 +319,8 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+
+
 
                     <DataGridTextColumn Header="Fecha" 
                                         Binding="{Binding FechaProgramada, StringFormat='{}{0:dd/MM/yyyy}'}" 
@@ -443,8 +486,17 @@
             <Border Width="1" Background="#CBD5E1" Margin="15,0" />
             <TextBlock Text="{Binding ContadorTareas}" 
                        FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#475569"/>
-            <Border Width="12" Height="12" Background="#F59E0B" CornerRadius="6" Margin="15,0,5,0"/>
-            <TextBlock Text="Revisar" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Border Width="12" Height="12" 
+        Background="#DCFCE7" 
+        BorderBrush="#86EFAC" 
+        BorderThickness="1" 
+        CornerRadius="6" 
+        Margin="15,0,5,0"/>
+            <TextBlock Text="Finalizado (Móvil)" 
+           FontSize="12" 
+           FontWeight="SemiBold" 
+           VerticalAlignment="Center"/>
+
         </StackPanel>
     </Grid>
 </UserControl>

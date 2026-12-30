@@ -115,8 +115,8 @@ namespace ResidenciaMantenimiento.ViewModels
             var filtradas = _todasLasPendientes
                 .Where(m => !m.IsDeleted)
                .Where(m =>
-    m.Estado != "Finalizado"
-    || (m.Estado == "Finalizado" && m.FinalizadoDesde == "Movil"))
+                m.Estado != "Finalizado"
+                || (m.Estado == "Finalizado" && m.FinalizadoDesde == "Movil"))
                 .Where(m =>
                     (string.IsNullOrEmpty(TextoBusqueda) ||
                      m.NombreUbicacion.ToLower().Contains(TextoBusqueda.ToLower()) ||
@@ -334,19 +334,7 @@ namespace ResidenciaMantenimiento.ViewModels
         }
 
 
-        //private async Task EliminarMantenimiento(Mantenimiento m)
-        //{
-        //    if (m == null) return;
-        //    if (await _mainVM.MostrarConfirmacion($"¿Eliminar mantenimiento '{m.Descripcion}'?"))
-        //    {
-        //        m.IsDeleted = true;
-        //        m.FechaModificacion = DateTime.Now;
-        //        _db.UpdateMantenimiento(m);
-        //        if (!string.IsNullOrEmpty(m.Uuid))
-        //            _db.RegistrarBorrado(m.Uuid, "Mantenimiento");
-        //        CargarDatos();
-        //    }
-        //}
+       
         [RelayCommand]
         private void EliminarMantenimiento(Mantenimiento m)
         {
