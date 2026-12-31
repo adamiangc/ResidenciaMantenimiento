@@ -47,40 +47,21 @@ namespace ResidenciaMantenimiento.Views
 
         private void CargarOpciones()
         {
-            // ═══════ Habitaciones desde la tabla Ubicaciones ═══════
+            // ═══════ Todas las ubicaciones activas (no eliminadas) ═══════
             try
             {
                 var todas = App.Database?.GetUbicaciones() ?? new List<Ubicacion>();
 
-                string Normalizar(string? s) =>
-                    (s ?? "").Trim().ToLowerInvariant()
-                        .Replace("á", "a").Replace("é", "e").Replace("í", "i")
-                        .Replace("ó", "o").Replace("ú", "u");
-
-                var activas = todas.Where(u => !u.IsDeleted).ToList();
-
-                // 1) Preferir las de tipo "Habitación"
-                var habitaciones = activas
-                    .Where(u => Normalizar(u.Tipo) == "habitacion")
+                var ubicaciones = todas
+                    .Where(u => !u.IsDeleted)
                     .Select(u => (u.Nombre ?? "").Trim())
                     .Where(n => n.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                // 2) Fallback: si no hay de tipo Habitación, mostrar todas las activas
-                if (habitaciones.Count == 0)
-                {
-                    habitaciones = activas
-                        .Select(u => (u.Nombre ?? "").Trim())
-                        .Where(n => n.Length > 0)
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                        .ToList();
-                }
-
-                CmbHabitacion.ItemsSource = habitaciones;
-                if (habitaciones.Count > 0) CmbHabitacion.SelectedIndex = 0;
+                CmbHabitacion.ItemsSource = ubicaciones;
+                if (ubicaciones.Count > 0) CmbHabitacion.SelectedIndex = 0;
             }
             catch (Exception ex)
             {
@@ -109,6 +90,7 @@ namespace ResidenciaMantenimiento.Views
             CmbAseoBusca.SelectedIndex = 0;
             CmbAseoPila.SelectedIndex = 1;
         }
+
 
         private void BtnGuardar_Click(object sender, RoutedEventArgs e)
         {

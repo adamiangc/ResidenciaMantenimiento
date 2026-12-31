@@ -14807,32 +14807,15 @@
       const CS_OPC_PILA   = ["Cambiar", "No cambiar"];
 
       function csHabitaciones() {
-        // Leer de la tabla Ubicaciones ya cargada en el array global
-        const activas = (ubicaciones || []).filter((u) => !esEliminado(u));
+        const lista = (typeof ubicaciones !== "undefined" && Array.isArray(ubicaciones)) ? ubicaciones : [];
 
-        const norm = (s) =>
-                String(s || "")
-                        .trim()
-                        .toLowerCase()
-                        .normalize("NFD")
-                        .replace(/[\u0300-\u036f]/g, ""); // quita tildes
-
-        // 1) Preferir las de tipo "Habitación"
-        let habitaciones = activas
-                .filter((u) => norm(u.tipo || u.Tipo) === "habitacion")
+        const nombres = lista
+                .filter((u) => !esEliminado(u))
                 .map((u) => String(u.nombre || u.Nombre || "").trim())
-                .filter((n) => n);
+                .filter((n) => n.length > 0);
 
-        // 2) Fallback: si no hay de tipo Habitación, mostrar todas las activas
-        if (habitaciones.length === 0) {
-          habitaciones = activas
-                  .map((u) => String(u.nombre || u.Nombre || "").trim())
-                  .filter((n) => n);
-        }
-
-        // Únicos y orden natural (101, 102, …, 201, …)
-        return [...new Set(habitaciones)].sort((a, b) =>
-                a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+        return [...new Set(nombres)].sort((a, b) =>
+                a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
         );
       }
 
@@ -15284,26 +15267,27 @@
               Duración
             </label>
             <select
-              id="pausaPreset"
-              style="
-                width: 100%;
-                padding: 12px 40px 12px 14px;
-                border: 2px solid #cbd5e1;
-                border-radius: 10px;
-                font-size: 15px;
-                font-weight: 600;
-                background: white;
-                color: #1e293b;
-                cursor: pointer;
-                outline: none;
-                appearance: none;
-                background-image: url(&quot;data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23475569%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><polyline points=%226 9 12 15 18 9%22/></svg>&quot;);
-                background-repeat: no-repeat;
-                background-position: right 14px center;
-                box-sizing: border-box;
-              "
+                    id="pausaPreset"
+                    style="
+    width: 100%;
+    padding: 12px 40px 12px 14px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    background-color: white;
+    color: #1e293b;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://w3.org width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23475569%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22/%3E%3C/svg%3E');
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    box-sizing: border-box;
+  "
             >
-              <option value="5">5 minutos</option>
+
+            <option value="5">5 minutos</option>
               <option value="15">15 minutos</option>
               <option value="30" selected>30 minutos</option>
               <option value="60">1 hora</option>

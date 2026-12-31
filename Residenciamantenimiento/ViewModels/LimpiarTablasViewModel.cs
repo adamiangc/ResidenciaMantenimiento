@@ -11,12 +11,27 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Data;
+
 
 namespace ResidenciaMantenimiento.ViewModels
 {
     public partial class LimpiarTablasViewModel : ObservableObject
     {
         private readonly LimpiarTablasWindow _ventana;
+
+        private bool _actualizandoDependencias = false;
+
+        private static readonly Dictionary<string, string[]> DependenciasTablas = new()
+        {
+            ["Mantenimientos"] = new[] { "RepuestosUsados" },
+            ["Repuestos"] = new[] { "RepuestosUsados" },
+            ["Ubicaciones"] = new[] { "Mantenimientos", "RepuestosUsados", "Recordatorios", "PuntosMuestreo" },
+            ["TiposUbicacion"] = new[] { "Ubicaciones", "Mantenimientos", "RepuestosUsados", "Recordatorios", "PuntosMuestreo" },
+            ["Notas"] = new[] { "NotasHistorial" },
+            ["PpclPuntosTerminales"] = new[] { "PpclAperturaSemanal", "PpclTurbidez", "PpclCloroPh" }
+        };
+
 
         [ObservableProperty] private ObservableCollection<TablaParaLimpiar> _tablas = new();
         [ObservableProperty] private string _resumenSeleccion = "0 tablas seleccionadas";
@@ -83,12 +98,17 @@ namespace ResidenciaMantenimiento.ViewModels
             {
                 t.PropertyChanged += (s, e) =>
                 {
-                    if (e.PropertyName == nameof(TablaParaLimpiar.Seleccionada))
-                        ActualizarResumen();
+                    if (e.PropertyName != nameof(TablaParaLimpiar.Seleccionada)) return;
+
+                    if (!_actualizandoDependencias && t.Seleccionada)
+                        MarcarDependencias(t);
+
+                    ActualizarResumen();
                 };
             }
-
             ActualizarResumen();
+         
+
         }
 
         private void ActualizarResumen()
@@ -122,6 +142,32 @@ namespace ResidenciaMantenimiento.ViewModels
                 MensajeEstado = "⚠️ No has seleccionado ninguna tabla.";
                 return;
             }
+
+            var advertenciasHuerfanos = new List<string>();
+            foreach (var padre in seleccionadas)
+            {
+                if (DependenciasTablas.TryGetValue(padre.NombreTabla, out var hijas))
+                {
+                    var faltantes = Tablas
+                        .Where(t => hijas.Contains(t.NombreTabla) && !t.Seleccionada && t.NumeroFilas > 0)
+                        .Select(t => t.NombreHumano)
+                        .ToList();
+
+                    if (faltantes.Count > 0)
+                        advertenciasHuerfanos.Add($"• {padre.NombreHumano} → dejará huérfanos en: {string.Join(", ", faltantes)}");
+                }
+            }
+
+            if (advertenciasHuerfanos.Count > 0)
+            {
+                var rDep = MessageBox.Show(
+                    "⚠️ ADVERTENCIA DE INTEGRIDAD ⚠️\n\nHas desmarcado tablas dependientes con datos:\n\n" +
+                    string.Join("\n", advertenciasHuerfanos) + "\n\n¿Quieres continuar igualmente?",
+                    "Dependencias sin seleccionar", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+
+                if (rDep != MessageBoxResult.Yes) { MensajeEstado = "❌ Cancelado por dependencias."; return; }
+            }
+
 
             var totalFilas = seleccionadas.Sum(t => Math.Max(0, t.NumeroFilas));
             var nombres = string.Join(", ", seleccionadas.Select(t => t.NombreHumano));
@@ -191,26 +237,16 @@ namespace ResidenciaMantenimiento.ViewModels
                     if (pro.Count > 0)
                     {
                         using var db = App.Database.GetConnection();
-                        foreach (var t in pro)
-                            db.Execute($"DELETE FROM {t.NombreTabla}");
-
-                        if (pro.Any(t => t.NombreTabla == "Notas" || t.NombreTabla == "Mantenimientos"
-                                      || t.NombreTabla == "Repuestos" || t.NombreTabla == "Usuarios"
-                                      || t.NombreTabla == "Ubicaciones" || t.NombreTabla == "Recordatorios"))
-                        {
-                            db.Execute("DELETE FROM sqlite_sequence");
-                        }
+                        EjecutarLimpiezaEnConexion(db, pro);
                     }
 
                     if (ppcl.Count > 0)
                     {
                         using var db = App.PpclDatabase.GetConnection();
-                        foreach (var t in ppcl)
-                            db.Execute($"DELETE FROM {t.NombreTabla}");
-
-                        db.Execute("DELETE FROM sqlite_sequence");
+                        EjecutarLimpiezaEnConexion(db, ppcl);
                     }
                 });
+
 
                 // ── 5. Registrar en log ──
                 try
@@ -335,6 +371,54 @@ namespace ResidenciaMantenimiento.ViewModels
             var resultado = ventana.ShowDialog();
             return resultado == true ? txt.Text : null;
         }
+
+        private void MarcarDependencias(TablaParaLimpiar tablaPadre)
+        {
+            if (!DependenciasTablas.TryGetValue(tablaPadre.NombreTabla, out var hijas)) return;
+
+            _actualizandoDependencias = true;
+            try
+            {
+                var marcadasAuto = new List<string>();
+                foreach (var nombreHija in hijas)
+                {
+                    var tablaHija = Tablas.FirstOrDefault(x => x.NombreTabla == nombreHija);
+                    if (tablaHija != null && !tablaHija.Seleccionada)
+                    {
+                        tablaHija.Seleccionada = true;
+                        marcadasAuto.Add(tablaHija.NombreHumano);
+                    }
+                }
+
+                if (marcadasAuto.Count > 0)
+                    MensajeEstado = $"⚠️ Al marcar '{tablaPadre.NombreHumano}', se marcaron sus dependientes: {string.Join(", ", marcadasAuto)}.";
+            }
+            finally
+            {
+                _actualizandoDependencias = false;
+            }
+        }
+
+        private static void EjecutarLimpiezaEnConexion(IDbConnection db, List<TablaParaLimpiar> tablas)
+        {
+            if (db.State != ConnectionState.Open) db.Open();
+
+            db.Execute("PRAGMA foreign_keys = OFF;");
+            using var tx = db.BeginTransaction();
+            try
+            {
+                foreach (var t in tablas)
+                {
+                    db.Execute($"DELETE FROM [{t.NombreTabla}];", transaction: tx);
+                    try { db.Execute("DELETE FROM sqlite_sequence WHERE name = @Nombre;", new { Nombre = t.NombreTabla }, transaction: tx); } catch { }
+                }
+                tx.Commit();
+            }
+            catch { tx.Rollback(); throw; }
+            finally { db.Execute("PRAGMA foreign_keys = ON;"); }
+        }
+
+
 
         private string? HacerBackupEmergencia()
         {
