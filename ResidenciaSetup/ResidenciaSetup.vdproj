@@ -15,7 +15,7 @@
     {
         "Entry"
         {
-        "MsmKey" = "8:_02092F14CFE14937935C07CAE05E0FD0"
+        "MsmKey" = "8:_346246BB89AD4ABF9E6F04E6627CFCB8"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
@@ -319,29 +319,29 @@
         }
         "Shortcut"
         {
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_7A26C1712CA04DEB8870AAB5AA9DBA56"
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_8A0CFA59FD764E7DAA383B707D41AF38"
             {
-            "Name" = "8:MantenimientoResidencia"
+            "Name" = "8:Mantenimiento"
             "Arguments" = "8:"
             "Description" = "8:"
             "ShowCmd" = "3:1"
             "IconIndex" = "3:0"
             "Transitive" = "11:FALSE"
-            "Target" = "8:_02092F14CFE14937935C07CAE05E0FD0"
+            "Target" = "8:_346246BB89AD4ABF9E6F04E6627CFCB8"
             "Folder" = "8:_EA940F6105A342DC862ADFB1E8D60D62"
             "WorkingFolder" = "8:_0DE41E88B6554569806633E9C2D48803"
             "Icon" = "8:_41789107834E4465806C63383228F039"
             "Feature" = "8:"
             }
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_DDD22D58E68C44BE8C48E5DE32054B12"
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_9F1AF51ABBDD4DAE88326EE7D67A0878"
             {
-            "Name" = "8:MantenimientoResidencia"
+            "Name" = "8:Mantenimiento"
             "Arguments" = "8:"
             "Description" = "8:"
             "ShowCmd" = "3:1"
             "IconIndex" = "3:0"
             "Transitive" = "11:FALSE"
-            "Target" = "8:_02092F14CFE14937935C07CAE05E0FD0"
+            "Target" = "8:_346246BB89AD4ABF9E6F04E6627CFCB8"
             "Folder" = "8:_06C679D9C54944318820CCAD550E100A"
             "WorkingFolder" = "8:_0DE41E88B6554569806633E9C2D48803"
             "Icon" = "8:_41789107834E4465806C63383228F039"
@@ -746,7 +746,7 @@
         }
         "ProjectOutput"
         {
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_02092F14CFE14937935C07CAE05E0FD0"
+            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_346246BB89AD4ABF9E6F04E6627CFCB8"
             {
             "SourcePath" = "8:..\\Residenciamantenimiento\\obj\\Release\\net8.0-windows\\apphost.exe"
             "TargetName" = "8:"
